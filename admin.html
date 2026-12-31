@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Console — Directorate of Agriculture, Government of Keralam</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Malayalam:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="admin.css?v=8" />
+</head>
+<body class="locked">
+  <!-- Admin Login Gate -->
+  <div id="loginGate" class="login-gate" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <div class="login-card">
+      <div class="login-brand">
+        <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <rect width="40" height="40" rx="10" fill="#0d4333"/>
+          <path d="M20 31V13" stroke="#F8E7BF" stroke-width="2" stroke-linecap="round"/>
+          <path d="M20 26C14 25 11.5 21 11.5 16C16.5 16 19.5 19.2 20 26Z" fill="#B6E3CB"/>
+          <path d="M20 26C26 25 28.5 21 28.5 16C23.5 16 20.5 19.2 20 26Z" fill="#D5F1E2"/>
+          <path d="M20 19C16 17.5 14 13.8 14.5 9.5C18.5 10.5 20.2 13.5 20 19Z" fill="#F5DC9B"/>
+          <path d="M20 19C24 17.5 26 13.8 25.5 9.5C21.5 10.5 19.8 13.5 20 19Z" fill="#E9C268"/>
+        </svg>
+        <div>
+          <h2 id="loginTitle">Admin Console Sign In</h2>
+          <p>Government of Keralam · കാർഷിക വികസന കർഷക ക്ഷേമ വകുപ്പ്</p>
+        </div>
+      </div>
+
+      <form id="loginForm" autocomplete="off">
+        <div class="field">
+          <label for="loginUser">User ID</label>
+          <input type="text" id="loginUser" class="input" placeholder="Enter Admin User ID" autocomplete="username" required />
+        </div>
+        <div class="field" style="margin-top:0.75rem;">
+          <label for="loginPass">Password</label>
+          <div class="pw-wrap">
+            <input type="password" id="loginPass" class="input" placeholder="Enter password" autocomplete="current-password" required />
+            <button type="button" id="togglePwBtn" class="pw-toggle">Show</button>
+          </div>
+        </div>
+        <div id="loginError" class="login-error hidden" role="alert"></div>
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary login-submit">Sign In to Admin Console</button>
+      </form>
+
+      <div class="login-foot">
+        <span>Protected by salted SHA-256 hash in <code>auth-config.js</code>. On public GitHub Pages, client-side login deters casual access only — connect server-side SSO/backend auth for sensitive data.</span>
+        <a href="index.html" class="login-back">← Back to Main Portal</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="admin-shell">
+    <aside class="admin-sidebar" id="adminSidebar">
+      <div class="side-brand">
+        <div class="side-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="10" fill="#0d4333"/>
+            <path d="M20 31V13" stroke="#F8E7BF" stroke-width="2" stroke-linecap="round"/>
+            <path d="M20 26C14 25 11.5 21 11.5 16C16.5 16 19.5 19.2 20 26Z" fill="#B6E3CB"/>
+            <path d="M20 26C26 25 28.5 21 28.5 16C23.5 16 20.5 19.2 20 26Z" fill="#D5F1E2"/>
+            <path d="M20 19C16 17.5 14 13.8 14.5 9.5C18.5 10.5 20.2 13.5 20 19Z" fill="#F5DC9B"/>
+            <path d="M20 19C24 17.5 26 13.8 25.5 9.5C21.5 10.5 19.8 13.5 20 19Z" fill="#E9C268"/>
+          </svg>
+        </div>
+        <div>
+          <strong>Admin Console</strong>
+          <span>Government of Keralam</span>
+        </div>
+      </div>
+
+      <nav class="side-nav" aria-label="Admin sections">
+        <button type="button" class="side-link active" data-panel="overview">Overview &amp; Backup</button>
+        <button type="button" class="side-link" data-panel="gateway">Agri Gateway &amp; Hero</button>
+        <button type="button" class="side-link" data-panel="apps">Employee App Hub <span class="side-count" id="navCountApps">19</span></button>
+        <button type="button" class="side-link" data-panel="internal">Internal App Hub <span class="side-count" id="navCountInternal">8</span></button>
+        <button type="button" class="side-link" data-panel="schemes">Flagship Schemes <span class="side-count" id="navCountSchemes">6</span></button>
+        <button type="button" class="side-link" data-panel="directorate">Directorate Sections <span class="side-count" id="navCountSections">11</span></button>
+        <button type="button" class="side-link" data-panel="contact">Contact &amp; Footer</button>
+        <button type="button" class="side-link" data-panel="layout">Sections &amp; Headings</button>
+      </nav>
+
+      <div class="side-footer">
+        <div class="storage-badge" id="storageBadge">Checking storage…</div>
+        <a href="index.html" target="_blank" rel="noopener" class="side-portal-link">Open Live Portal ↗</a>
+        <button type="button" id="logoutBtn" class="side-logout-btn">Sign Out</button>
+        <div class="side-note">Signed in as <strong id="signedInUser">doaadmin</strong> · Full EN &amp; മലയാളം editing.</div>
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div class="topbar-left">
+          <button type="button" id="mobileSideToggle" class="btn-icon mobile-only" aria-label="Toggle menu">☰</button>
+          <div>
+            <h1 id="panelTitle">Overview &amp; Backup</h1>
+            <p id="panelSubtitle">Edit every English &amp; Malayalam element on the portal.</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span class="dirty-pill hidden" id="dirtyPill">Unsaved changes</span>
+          <button type="button" id="adminThemeBtn" class="btn btn-outline btn-sm">Dark / Light</button>
+          <a href="index.html" class="btn btn-outline btn-sm">Preview Portal ↗</a>
+          <button type="button" id="saveAllBtn" class="btn btn-primary btn-sm">Save All Changes</button>
+        </div>
+      </header>
+
+      <main class="admin-content">
+        <!-- 1. Overview -->
+        <section class="panel" id="panel-overview">
+          <div class="kpi-row" id="overviewKpis"></div>
+          <div class="card-grid-2">
+            <div class="adm-card">
+              <h3>Quick Actions (EN &amp; Malayalam)</h3>
+              <p class="muted">Every card, heading, label, scheme, app, section, and contact supports both English and Malayalam fields.</p>
+              <div class="quick-jump-grid">
+                <button type="button" class="quick-jump" data-jump="gateway"><strong>Agri Gateway &amp; Hero</strong><span>Branding, loader, CTAs &amp; bento cards</span></button>
+                <button type="button" class="quick-jump" data-jump="apps"><strong>Employee App Hub</strong><span>Manage squircle launcher apps</span></button>
+                <button type="button" class="quick-jump" data-jump="internal"><strong>Internal App Hub</strong><span>Intranet &amp; SSO-only office tools</span></button>
+                <button type="button" class="quick-jump" data-jump="schemes"><strong>Flagship Schemes</strong><span>Gradient spotlight cards (EN/ML)</span></button>
+                <button type="button" class="quick-jump" data-jump="directorate"><strong>Directorate Sections</strong><span>Mail IDs, colors &amp; portfolios (EN/ML)</span></button>
+              </div>
+            </div>
+            <div class="adm-card">
+              <h3>Backup, Import &amp; Reset</h3>
+              <p class="muted">Edits save directly to <code>portal-content.json</code> when running <code>node server.js</code>, with browser fallback.</p>
+              <div class="backup-actions">
+                <button type="button" id="exportJsonBtn" class="btn btn-primary btn-sm">Download portal-content.json</button>
+                <label class="btn btn-outline btn-sm file-label">
+                  Import JSON File
+                  <input type="file" id="importJsonInput" accept="application/json" hidden />
+                </label>
+                <button type="button" id="resetDefaultsBtn" class="btn btn-danger-outline btn-sm">Reset to Defaults</button>
+              </div>
+              <div class="meta-status" id="lastSavedMeta">Showing canonical defaults.</div>
+            </div>
+          </div>
+
+          <div class="adm-card">
+            <h3>Admin Password &amp; GitHub Pages Publishing</h3>
+            <div class="auth-warn-box">
+              <strong>GitHub Pages workflow:</strong> After clicking <em>Save All Changes</em>, download <code>portal-content.json</code> above and upload/replace it in the root of <code>itappdoa/agri-portal</code> so every visitor sees your updates. Existing subdirectories (<code>aimstracker</code>, <code>cug</code>, <code>exam</code>, <code>infra</code>, <code>itmap</code>, <code>pmp</code>, <code>responses</code>, <code>travelsplit</code>, <code>vc</code>, and <code>CNAME</code>) are untouched.
+            </div>
+            <div class="form-grid-2">
+              <div class="field"><label>New Admin User ID</label><input type="text" id="newAuthUser" class="input" placeholder="e.g., doaadmin" /></div>
+              <div class="field"><label>New Password (min 8 chars)</label><input type="password" id="newAuthPass" class="input" placeholder="Enter new strong password" /></div>
+            </div>
+            <div style="margin-top:0.8rem;display:flex;gap:0.55rem;flex-wrap:wrap;align-items:center;">
+              <button type="button" id="genAuthConfigBtn" class="btn btn-outline btn-sm">Download Updated auth-config.js</button>
+              <span class="muted" style="margin:0;">Upload the downloaded <code>auth-config.js</code> to GitHub root to activate the new password.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Agri Gateway, Branding & Hero -->
+        <section class="panel hidden" id="panel-gateway">
+          <div class="adm-card">
+            <h3>Branding, Utility Bar &amp; Loader (EN / മലയാളം)</h3>
+            <div class="form-grid-2">
+              <div class="field"><label>Government Banner (EN)</label><input type="text" id="site_govBannerEn" class="input" /></div>
+              <div class="field"><label>Government Banner (മലയാളം)</label><input type="text" id="site_govBannerMl" class="input" /></div>
+              <div class="field"><label>Brand Title (EN)</label><input type="text" id="site_brandTitleEn" class="input" /></div>
+              <div class="field"><label>Brand Title (മലയാളം)</label><input type="text" id="site_brandTitleMl" class="input" /></div>
+              <div class="field"><label>Brand Subtitle (EN)</label><input type="text" id="site_brandSubEn" class="input" /></div>
+              <div class="field"><label>Brand Subtitle (മലയാളം)</label><input type="text" id="site_brandSubMl" class="input" /></div>
+              <div class="field"><label>Loader Department Name (EN)</label><input type="text" id="site_loaderTitleEn" class="input" /></div>
+              <div class="field"><label>Loader Department Name (മലയാളം)</label><input type="text" id="site_loaderTitleMl" class="input" /></div>
+              <div class="field"><label>Top Bar Phone</label><input type="text" id="site_topPhone" class="input" /></div>
+              <div class="field"><label>Toll-Free Helpline Number</label><input type="text" id="site_tollFree" class="input" /></div>
+              <div class="field full"><label>Official Department URL</label><input type="url" id="site_officialWebUrl" class="input" /></div>
+            </div>
+          </div>
+
+          <div class="adm-card">
+            <h3>Hero Banner Copy &amp; Buttons (EN / മലയാളം)</h3>
+            <div class="form-grid-2">
+              <div class="field"><label>Hero Kicker (EN)</label><input type="text" id="gw_kickerEn" class="input" /></div>
+              <div class="field"><label>Hero Kicker (മലയാളം)</label><input type="text" id="gw_kickerMl" class="input" /></div>
+              <div class="field"><label>Hero Headline (EN)</label><input type="text" id="gw_titleEn" class="input" /></div>
+              <div class="field"><label>Hero Headline (മലയാളം)</label><input type="text" id="gw_titleMl" class="input" /></div>
+              <div class="field"><label>Hero Description (EN)</label><textarea id="gw_descEn" rows="3" class="input"></textarea></div>
+              <div class="field"><label>Hero Description (മലയാളം)</label><textarea id="gw_descMl" rows="3" class="input"></textarea></div>
+              <div class="field"><label>Primary CTA (EN)</label><input type="text" id="gw_primaryCtaEn" class="input" /></div>
+              <div class="field"><label>Primary CTA (മലയാളം)</label><input type="text" id="gw_primaryCtaMl" class="input" /></div>
+              <div class="field"><label>Secondary CTA (EN)</label><input type="text" id="gw_secondaryCtaEn" class="input" /></div>
+              <div class="field"><label>Secondary CTA (മലയാളം)</label><input type="text" id="gw_secondaryCtaMl" class="input" /></div>
+            </div>
+          </div>
+
+          <div class="adm-card">
+            <div class="card-head-row">
+              <div>
+                <h3>Hero Dock Stats (EN / മലയാളം)</h3>
+                <p class="muted">Counters shown inside the hero bottom dock (e.g., 19 Core Apps, 1800-425-1661).</p>
+              </div>
+              <button type="button" id="addStatBtn" class="btn btn-primary btn-sm">+ Add Stat</button>
+            </div>
+            <div id="statsEditorList" class="inline-editor-list"></div>
+          </div>
+
+          <div class="adm-card">
+            <div class="card-head-row">
+              <div>
+                <h3>Agri Gateway Bento Cards (EN / മലയാളം)</h3>
+                <p class="muted">Mark cards as "Featured Bento" to span 2 columns with a gradient hero background.</p>
+              </div>
+              <button type="button" id="addGatewayCardBtn" class="btn btn-primary btn-sm">+ Add Gateway Card</button>
+            </div>
+            <div id="gatewayCardsAdminList" class="crud-list"></div>
+          </div>
+        </section>
+
+        <!-- 3. Employee Application Hub -->
+        <section class="panel hidden" id="panel-apps">
+          <div class="adm-card">
+            <div class="card-head-row wrap">
+              <div>
+                <h3>Employee Application Hub Items (EN / മലയാളം)</h3>
+                <p class="muted">Manage every application shown in the Squircle Launcher, Cards, and List views.</p>
+              </div>
+              <div class="row-actions">
+                <input type="search" id="adminAppSearch" class="input search-sm" placeholder="Filter applications..." />
+                <button type="button" id="addAppBtn" class="btn btn-primary btn-sm">+ Add Application</button>
+              </div>
+            </div>
+            <div id="appsAdminList" class="crud-list"></div>
+          </div>
+        </section>
+
+        <!-- 3B. Internal App Hub -->
+        <section class="panel hidden" id="panel-internal">
+          <div class="adm-card">
+            <div class="card-head-row wrap">
+              <div>
+                <h3>Internal App Hub (Intranet &amp; SSO Tools — EN / മലയാളം)</h3>
+                <p class="muted">Add, edit, reorder, or remove internal office apps displayed in the dedicated Internal App Hub band.</p>
+              </div>
+              <div class="row-actions">
+                <input type="search" id="adminInternalSearch" class="input search-sm" placeholder="Filter internal apps..." />
+                <button type="button" id="addInternalBtn" class="btn btn-primary btn-sm">+ Add Internal App</button>
+              </div>
+            </div>
+            <div id="internalAdminList" class="crud-list"></div>
+          </div>
+        </section>
+
+        <!-- 4. Flagship Schemes -->
+        <section class="panel hidden" id="panel-schemes">
+          <div class="adm-card">
+            <div class="card-head-row wrap">
+              <div>
+                <h3>Flagship Schemes &amp; Missions (EN / മലയാളം)</h3>
+                <p class="muted">Displayed as vibrant gradient spotlight cards on the live portal.</p>
+              </div>
+              <button type="button" id="addSchemeBtn" class="btn btn-primary btn-sm">+ Add Scheme</button>
+            </div>
+            <div id="schemesAdminList" class="crud-list"></div>
+          </div>
+        </section>
+
+        <!-- 5. Directorate Sections -->
+        <section class="panel hidden" id="panel-directorate">
+          <div class="adm-card">
+            <div class="card-head-row wrap">
+              <div>
+                <h3>Directorate Sections (EN / മലയാളം)</h3>
+                <p class="muted">Calm borderless directory rows — edit code, wing, email IDs, phone, color, and portfolios in English &amp; Malayalam.</p>
+              </div>
+              <div class="row-actions">
+                <input type="search" id="adminSectionSearch" class="input search-sm" placeholder="Filter sections or mail IDs..." />
+                <button type="button" id="addSectionBtn" class="btn btn-primary btn-sm">+ Add Section</button>
+              </div>
+            </div>
+            <div id="sectionsAdminList" class="crud-list"></div>
+          </div>
+        </section>
+
+        <!-- 6. Contact & Footer -->
+        <section class="panel hidden" id="panel-contact">
+          <div class="adm-card">
+            <h3>Headquarters Card (EN / മലയാളം)</h3>
+            <div class="form-grid-2">
+              <div class="field"><label>Eyebrow (EN)</label><input type="text" id="c_hq_eyebrow" class="input" /></div>
+              <div class="field"><label>Eyebrow (മലയാളം)</label><input type="text" id="c_hq_eyebrowMl" class="input" /></div>
+              <div class="field"><label>Title (EN)</label><input type="text" id="c_hq_title" class="input" /></div>
+              <div class="field"><label>Title (മലയാളം)</label><input type="text" id="c_hq_titleMl" class="input" /></div>
+              <div class="field"><label>Address Line 1 (EN)</label><input type="text" id="c_hq_addressLine1" class="input" /></div>
+              <div class="field"><label>Address Line 1 (മലയാളം)</label><input type="text" id="c_hq_addressLine1Ml" class="input" /></div>
+              <div class="field"><label>Address Line 2 (EN)</label><input type="text" id="c_hq_addressLine2" class="input" /></div>
+              <div class="field"><label>Address Line 2 (മലയാളം)</label><input type="text" id="c_hq_addressLine2Ml" class="input" /></div>
+              <div class="field"><label>Phones</label><input type="text" id="c_hq_phones" class="input" /></div>
+              <div class="field"><label>Fax</label><input type="text" id="c_hq_fax" class="input" /></div>
+              <div class="field"><label>Email IDs (comma separated)</label><input type="text" id="c_hq_emails" class="input" /></div>
+              <div class="field"><label>Official Website URL</label><input type="url" id="c_hq_website" class="input" /></div>
+            </div>
+          </div>
+
+          <div class="adm-card">
+            <h3>Minister's Office Card (EN / മലയാളം)</h3>
+            <div class="form-grid-2">
+              <div class="field"><label>Eyebrow (EN)</label><input type="text" id="c_min_eyebrow" class="input" /></div>
+              <div class="field"><label>Eyebrow (മലയാളം)</label><input type="text" id="c_min_eyebrowMl" class="input" /></div>
+              <div class="field"><label>Title (EN)</label><input type="text" id="c_min_title" class="input" /></div>
+              <div class="field"><label>Title (മലയാളം)</label><input type="text" id="c_min_titleMl" class="input" /></div>
+              <div class="field"><label>Address Line 1 (EN)</label><input type="text" id="c_min_addressLine1" class="input" /></div>
+              <div class="field"><label>Address Line 1 (മലയാളം)</label><input type="text" id="c_min_addressLine1Ml" class="input" /></div>
+              <div class="field"><label>Address Line 2 (EN)</label><input type="text" id="c_min_addressLine2" class="input" /></div>
+              <div class="field"><label>Address Line 2 (മലയാളം)</label><input type="text" id="c_min_addressLine2Ml" class="input" /></div>
+              <div class="field"><label>Phone</label><input type="text" id="c_min_phone" class="input" /></div>
+              <div class="field"><label>Fax</label><input type="text" id="c_min_fax" class="input" /></div>
+              <div class="field full"><label>Email ID</label><input type="email" id="c_min_email" class="input" /></div>
+            </div>
+          </div>
+
+          <div class="adm-card">
+            <h3>Toll-Free Helpline Card (EN / മലയാളം)</h3>
+            <div class="form-grid-2">
+              <div class="field"><label>Eyebrow (EN)</label><input type="text" id="c_hl_eyebrow" class="input" /></div>
+              <div class="field"><label>Eyebrow (മലയാളം)</label><input type="text" id="c_hl_eyebrowMl" class="input" /></div>
+              <div class="field"><label>Title (EN)</label><input type="text" id="c_hl_title" class="input" /></div>
+              <div class="field"><label>Title (മലയാളം)</label><input type="text" id="c_hl_titleMl" class="input" /></div>
+              <div class="field"><label>Badge Label (EN)</label><input type="text" id="c_hl_badgeLabel" class="input" /></div>
+              <div class="field"><label>Badge Label (മലയാളം)</label><input type="text" id="c_hl_badgeLabelMl" class="input" /></div>
+              <div class="field full"><label>Toll-Free Number</label><input type="text" id="c_hl_number" class="input" /></div>
+              <div class="field"><label>Description (EN)</label><textarea id="c_hl_description" rows="2" class="input"></textarea></div>
+              <div class="field"><label>Description (മലയാളം)</label><textarea id="c_hl_descriptionMl" rows="2" class="input"></textarea></div>
+              <div class="field"><label>Footnote (EN)</label><textarea id="c_hl_footnote" rows="2" class="input"></textarea></div>
+              <div class="field"><label>Footnote (മലയാളം)</label><textarea id="c_hl_footnoteMl" rows="2" class="input"></textarea></div>
+            </div>
+          </div>
+
+          <div class="adm-card">
+            <h3>Footer (EN / മലയാളം)</h3>
+            <div class="form-grid-2">
+              <div class="field"><label>Footer Title (EN)</label><input type="text" id="site_footerTitleEn" class="input" /></div>
+              <div class="field"><label>Footer Title (മലയാളം)</label><input type="text" id="site_footerTitleMl" class="input" /></div>
+              <div class="field"><label>Footer Note (EN)</label><input type="text" id="site_footerNoteEn" class="input" /></div>
+              <div class="field"><label>Footer Note (മലയാളം)</label><input type="text" id="site_footerNoteMl" class="input" /></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. Sections Visibility & Headings (Full EN / ML) -->
+        <section class="panel hidden" id="panel-layout">
+          <div class="adm-card">
+            <h3>Section Visibility</h3>
+            <div class="toggle-grid">
+              <label class="switch-row"><span><strong>Hero Banner &amp; Dock</strong><small>Top sunrise banner and pinned strip</small></span><input type="checkbox" id="vis_gateway" /></label>
+              <label class="switch-row"><span><strong>Agri Gateway Bento</strong><small>Farmer/citizen gateway tiles</small></span><input type="checkbox" id="vis_gatewayLinks" /></label>
+              <label class="switch-row"><span><strong>Employee Application Hub</strong><small>Squircle launcher &amp; views</small></span><input type="checkbox" id="vis_appHub" /></label>
+              <label class="switch-row"><span><strong>Internal App Hub</strong><small>Intranet &amp; SSO-only internal tools</small></span><input type="checkbox" id="vis_internalHub" /></label>
+              <label class="switch-row"><span><strong>Flagship Schemes</strong><small>Gradient spotlight cards</small></span><input type="checkbox" id="vis_schemes" /></label>
+              <label class="switch-row"><span><strong>Directorate Sections</strong><small>Borderless directory rows</small></span><input type="checkbox" id="vis_directorate" /></label>
+              <label class="switch-row"><span><strong>Contact &amp; Helpline</strong><small>Vikas Bhavan HQ &amp; 1800-425-1661</small></span><input type="checkbox" id="vis_contact" /></label>
+            </div>
+          </div>
+
+          <div class="adm-card">
+            <h3>Section Headings &amp; Subtitles (EN / മലയാളം)</h3>
+            <div class="form-grid-2">
+              <div class="field"><label>Agri Gateway Eyebrow (EN)</label><input type="text" id="cp_gatewayLinksEyebrowEn" class="input" /></div>
+              <div class="field"><label>Agri Gateway Eyebrow (മലയാളം)</label><input type="text" id="cp_gatewayLinksEyebrowMl" class="input" /></div>
+              <div class="field"><label>Agri Gateway Title (EN)</label><input type="text" id="cp_gatewayLinksTitleEn" class="input" /></div>
+              <div class="field"><label>Agri Gateway Title (മലയാളം)</label><input type="text" id="cp_gatewayLinksTitleMl" class="input" /></div>
+              <div class="field"><label>Agri Gateway Subtitle (EN)</label><input type="text" id="cp_gatewayLinksSubtitleEn" class="input" /></div>
+              <div class="field"><label>Agri Gateway Subtitle (മലയാളം)</label><input type="text" id="cp_gatewayLinksSubtitleMl" class="input" /></div>
+
+              <div class="field"><label>App Hub Eyebrow (EN)</label><input type="text" id="cp_appHubEyebrowEn" class="input" /></div>
+              <div class="field"><label>App Hub Eyebrow (മലയാളം)</label><input type="text" id="cp_appHubEyebrowMl" class="input" /></div>
+              <div class="field"><label>App Hub Title (EN)</label><input type="text" id="cp_appHubTitleEn" class="input" /></div>
+              <div class="field"><label>App Hub Title (മലയാളം)</label><input type="text" id="cp_appHubTitleMl" class="input" /></div>
+              <div class="field"><label>App Hub Subtitle (EN)</label><input type="text" id="cp_appHubSubtitleEn" class="input" /></div>
+              <div class="field"><label>App Hub Subtitle (മലയാളം)</label><input type="text" id="cp_appHubSubtitleMl" class="input" /></div>
+
+              <div class="field"><label>Internal Hub Eyebrow (EN)</label><input type="text" id="cp_internalHubEyebrowEn" class="input" /></div>
+              <div class="field"><label>Internal Hub Eyebrow (മലയാളം)</label><input type="text" id="cp_internalHubEyebrowMl" class="input" /></div>
+              <div class="field"><label>Internal Hub Title (EN)</label><input type="text" id="cp_internalHubTitleEn" class="input" /></div>
+              <div class="field"><label>Internal Hub Title (മലയാളം)</label><input type="text" id="cp_internalHubTitleMl" class="input" /></div>
+              <div class="field"><label>Internal Hub Subtitle (EN)</label><input type="text" id="cp_internalHubSubtitleEn" class="input" /></div>
+              <div class="field"><label>Internal Hub Subtitle (മലയാളം)</label><input type="text" id="cp_internalHubSubtitleMl" class="input" /></div>
+
+              <div class="field"><label>Schemes Eyebrow (EN)</label><input type="text" id="cp_schemesEyebrowEn" class="input" /></div>
+              <div class="field"><label>Schemes Eyebrow (മലയാളം)</label><input type="text" id="cp_schemesEyebrowMl" class="input" /></div>
+              <div class="field"><label>Schemes Title (EN)</label><input type="text" id="cp_schemesTitleEn" class="input" /></div>
+              <div class="field"><label>Schemes Title (മലയാളം)</label><input type="text" id="cp_schemesTitleMl" class="input" /></div>
+              <div class="field"><label>Schemes Subtitle (EN)</label><input type="text" id="cp_schemesSubtitleEn" class="input" /></div>
+              <div class="field"><label>Schemes Subtitle (മലയാളം)</label><input type="text" id="cp_schemesSubtitleMl" class="input" /></div>
+
+              <div class="field"><label>Directorate Eyebrow (EN)</label><input type="text" id="cp_directorateEyebrowEn" class="input" /></div>
+              <div class="field"><label>Directorate Eyebrow (മലയാളം)</label><input type="text" id="cp_directorateEyebrowMl" class="input" /></div>
+              <div class="field"><label>Directorate Title (EN)</label><input type="text" id="cp_directorateTitleEn" class="input" /></div>
+              <div class="field"><label>Directorate Title (മലയാളം)</label><input type="text" id="cp_directorateTitleMl" class="input" /></div>
+              <div class="field"><label>Directorate Subtitle (EN)</label><input type="text" id="cp_directorateSubtitleEn" class="input" /></div>
+              <div class="field"><label>Directorate Subtitle (മലയാളം)</label><input type="text" id="cp_directorateSubtitleMl" class="input" /></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Generic Editor Modal -->
+  <div id="editorModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editorModalTitle">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="closeEditorModal" aria-label="Close modal">×</button>
+      <h3 id="editorModalTitle">Edit Item</h3>
+      <form id="editorForm"></form>
+    </div>
+  </div>
+
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="auth-config.js?v=8"></script>
+  <script src="data.js?v=8"></script>
+  <script src="store.js?v=8"></script>
+  <script src="admin.js?v=8"></script>
+</body>
+</html>

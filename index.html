@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modern Digital Cockpit for Officials and Farmers — Directorate of Agriculture, Kerala</title>
+  <meta name="description" content="Modern Digital Cockpit for Officials and Farmers — Directorate of Agriculture Development and Farmers' Welfare, Government of Keralam." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Malayalam:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=8" />
+</head>
+<body class="is-loading">
+  <!-- Paddy Plant Grain-Loading Preloader -->
+  <div id="paddyLoader" class="paddy-loader" role="status" aria-live="polite" aria-label="Loading Modern Digital Cockpit">
+    <div class="loader-inner">
+      <div class="paddy-svg-wrap" aria-hidden="true">
+        <svg viewBox="0 0 180 200" class="paddy-svg" fill="none">
+          <!-- Ground arc -->
+          <path d="M52 184C72 178 108 178 128 184" stroke="rgba(224,179,83,0.35)" stroke-width="2.5" stroke-linecap="round"/>
+          <!-- Side leaves -->
+          <path class="paddy-leaf" d="M88 180C66 154 44 134 26 124C52 132 72 146 88 172" fill="#1F8A61"/>
+          <path class="paddy-leaf leaf-r" d="M90 180C114 156 134 140 156 132C128 138 108 150 90 172" fill="#27A072"/>
+          <!-- Main arching stalk -->
+          <path class="paddy-stalk" d="M89 182C89 138 90 98 108 58C118 38 134 26 150 22" stroke="#2CA372" stroke-width="4" stroke-linecap="round"/>
+          <!-- 12 Paddy grains ripening sequentially along the arching panicle -->
+          <ellipse class="grain g1"  cx="87"  cy="118" rx="5.5" ry="10.5" transform="rotate(-24 87 118)"/>
+          <ellipse class="grain g2"  cx="101" cy="112" rx="5.5" ry="10.5" transform="rotate(28 101 112)"/>
+          <ellipse class="grain g3"  cx="90"  cy="99"  rx="5.5" ry="10.5" transform="rotate(-22 90 99)"/>
+          <ellipse class="grain g4"  cx="106" cy="95"  rx="5.5" ry="10.5" transform="rotate(32 106 95)"/>
+          <ellipse class="grain g5"  cx="96"  cy="80"  rx="5.5" ry="10"   transform="rotate(-14 96 80)"/>
+          <ellipse class="grain g6"  cx="113" cy="78"  rx="5.5" ry="10"   transform="rotate(38 113 78)"/>
+          <ellipse class="grain g7"  cx="104" cy="63"  rx="5.2" ry="9.5"  transform="rotate(-4 104 63)"/>
+          <ellipse class="grain g8"  cx="121" cy="62"  rx="5.2" ry="9.5"  transform="rotate(44 121 62)"/>
+          <ellipse class="grain g9"  cx="114" cy="47"  rx="5"   ry="9"    transform="rotate(10 114 47)"/>
+          <ellipse class="grain g10" cx="131" cy="48"  rx="5"   ry="9"    transform="rotate(52 131 48)"/>
+          <ellipse class="grain g11" cx="129" cy="34"  rx="4.8" ry="8.5"  transform="rotate(22 129 34)"/>
+          <ellipse class="grain g12" cx="145" cy="29"  rx="4.5" ry="8"    transform="rotate(56 145 29)"/>
+        </svg>
+      </div>
+      <div class="loader-title" id="loaderTitleText">Department of Agriculture Development and Farmers' Welfare</div>
+      <div class="loader-bar"><div class="loader-bar-fill" id="loaderBarFill"></div></div>
+      <div class="loader-percent" id="loaderPercent">0%</div>
+    </div>
+  </div>
+
+  <a href="#app-hub" class="skip-link">Skip to Application Hub</a>
+
+  <!-- Top Utility Bar -->
+  <div class="utility-bar">
+    <div class="container utility-inner">
+      <div class="utility-left">
+        <span class="kerala-dot" aria-hidden="true"></span>
+        <span id="govBannerText">Government of Keralam · Department of Agriculture Development and Farmers' Welfare</span>
+      </div>
+      <div class="utility-right">
+        <a href="tel:18004251661" id="topTollFreeLink" class="utility-link tollfree-pill" title="Toll-Free Helpline">
+          <svg viewBox="0 0 24 24" class="icon-xs" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span>Toll-Free: <strong id="topTollFreeText">1800-425-1661</strong></span>
+        </a>
+        <a href="admin.html" class="util-btn admin-util-link" title="Open Admin Console">
+          <svg viewBox="0 0 24 24" class="icon-xs" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Admin</span>
+        </a>
+        <div class="font-controls" role="group" aria-label="Text size">
+          <button type="button" class="util-btn" data-font="sm" title="Smaller text">A-</button>
+          <button type="button" class="util-btn active" data-font="md" title="Default text">A</button>
+          <button type="button" class="util-btn" data-font="lg" title="Larger text">A+</button>
+        </div>
+        <button type="button" id="langToggle" class="util-btn lang-btn" title="Switch language preview">മലയാളം</button>
+        <button type="button" id="themeToggle" class="util-btn icon-only" title="Toggle dark/light theme" aria-label="Toggle dark mode">
+          <svg id="themeIconMoon" viewBox="0 0 24 24" class="icon-xs" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="themeIconSun" viewBox="0 0 24 24" class="icon-xs hidden" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Sticky Header with Inclusive Collapsible Menu -->
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a href="#top" class="brand">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="11" fill="url(#emblemGrad)"/>
+            <path d="M20 31V13" stroke="#F8E7BF" stroke-width="2" stroke-linecap="round"/>
+            <path d="M20 26C14 25 11.5 21 11.5 16C16.5 16 19.5 19.2 20 26Z" fill="#B6E3CB"/>
+            <path d="M20 26C26 25 28.5 21 28.5 16C23.5 16 20.5 19.2 20 26Z" fill="#D5F1E2"/>
+            <path d="M20 19C16 17.5 14 13.8 14.5 9.5C18.5 10.5 20.2 13.5 20 19Z" fill="#F5DC9B"/>
+            <path d="M20 19C24 17.5 26 13.8 25.5 9.5C21.5 10.5 19.8 13.5 20 19Z" fill="#E9C268"/>
+            <defs>
+              <linearGradient id="emblemGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#0D4333"/>
+                <stop offset="1" stop-color="#196A4F"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <strong id="brandTitleText">Directorate of Agriculture</strong>
+          <span id="brandSubText">Modern Digital Cockpit for Officials &amp; Farmers</span>
+        </div>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary Navigation">
+        <a href="#agri-gateway" class="nav-link" data-nav-sec="gatewayLinks">Agri Gateway</a>
+        <a href="#app-hub" class="nav-link" data-nav-sec="appHub">App Hub</a>
+        <a href="#internal-hub" class="nav-link" data-nav-sec="internalHub">Internal Hub</a>
+        <a href="#schemes" class="nav-link" data-nav-sec="schemes">Schemes</a>
+        <a href="#divisions" class="nav-link" data-nav-sec="directorate">Directorate</a>
+        <a href="#contact" class="nav-link" data-nav-sec="contact">Contact</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" id="cmdTrigger" class="cmd-btn" title="Quick search (Ctrl+K)">
+          <svg viewBox="0 0 24 24" class="icon-sm" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span class="cmd-label">Search</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+
+        <button type="button" id="ssoTrigger" class="sso-login-btn" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" class="icon-xs" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>SSO Login</span>
+        </button>
+
+        <button type="button" id="megaMenuBtn" class="menu-collapse-btn" aria-expanded="false" aria-controls="megaMenuPanel">
+          <svg viewBox="0 0 24 24" class="icon-sm" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          <span class="menu-btn-label">All Menu</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Inclusive Collapsible Mega-Menu -->
+    <div class="mega-menu hidden" id="megaMenuPanel" role="region" aria-label="Full Cockpit Navigation">
+      <div class="container mega-grid">
+        <div class="mega-col">
+          <h4>Cockpit Sections</h4>
+          <a href="#gateway-hero" class="mega-link">Overview Banner</a>
+          <a href="#agri-gateway" class="mega-link">Agri Gateway (Citizen Portals)</a>
+          <a href="#app-hub" class="mega-link">Employee Application Hub</a>
+          <a href="#internal-hub" class="mega-link">Internal App Hub (Intranet)</a>
+          <a href="#schemes" class="mega-link">Flagship Schemes &amp; Missions</a>
+          <a href="#divisions" class="mega-link">Directorate Sections &amp; Mail IDs</a>
+          <a href="#contact" class="mega-link">Contact &amp; Toll-Free Helpline</a>
+        </div>
+        <div class="mega-col">
+          <h4>Top Applications</h4>
+          <div id="megaAppsList" class="mega-sub-list"></div>
+        </div>
+        <div class="mega-col">
+          <h4>Agri Gateway</h4>
+          <div id="megaGatewayList" class="mega-sub-list"></div>
+        </div>
+        <div class="mega-col mega-col-accent">
+          <h4>Quick Actions</h4>
+          <a href="admin.html" class="mega-action-btn">⚙ Open Admin Console</a>
+          <button type="button" id="megaSsoBtn" class="mega-action-btn outline">🔐 SSO Login (Coming Soon)</button>
+          <div class="mega-helpline">
+            <small>Toll-Free Helpline</small>
+            <strong id="megaTollFreeText">1800-425-1661</strong>
+          </div>
+          <a href="https://keralaagriculture.gov.in" target="_blank" rel="noopener" class="mega-ext">keralaagriculture.gov.in ↗</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Vivid Banner Hero with Sleek Frosted Quick-Launch Dock -->
+    <section class="hero" id="gateway-hero">
+      <div class="hero-bg-media" aria-hidden="true"></div>
+      <div class="hero-overlay" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="hero-content">
+          <div class="kicker">
+            <span class="status-dot pulse"></span>
+            <span id="heroKickerText">Government of Keralam · Directorate of Agriculture</span>
+          </div>
+          <h1 id="heroTitleText">Modern Digital Cockpit for Officials and Farmers</h1>
+          <p class="hero-lead" id="heroDescText">
+            Unified digital platform uniting the Agri Gateway, Employee Application Hub, Flagship Schemes, and Directorate Sections in one streamlined workspace.
+          </p>
+          <div class="hero-ctas">
+            <a href="#app-hub" class="btn btn-gold" id="heroPrimaryCta">
+              <svg viewBox="0 0 24 24" class="icon-sm" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              <span>Open Application Hub</span>
+            </a>
+            <a href="#agri-gateway" class="btn btn-ghost-light" id="heroSecondaryCta">Explore Agri Gateway</a>
+            <a href="https://keralaagriculture.gov.in" target="_blank" rel="noopener" id="heroOfficialLink" class="hero-ext-link">
+              keralaagriculture.gov.in ↗
+            </a>
+          </div>
+        </div>
+
+        <!-- Bottom Sleek Glass Dock (leaves paddy sunrise wide open!) -->
+        <div class="hero-dock">
+          <div class="hero-stats" id="heroStats" role="list" aria-label="Cockpit Highlights"></div>
+          <div class="hero-pinned-strip">
+            <div class="strip-label">
+              <span>Pinned Quick Launch</span>
+              <span class="strip-count" id="pinnedCountBadge">6</span>
+            </div>
+            <div class="strip-tiles" id="heroPinnedGrid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 1: Agri Gateway (Teal-Mint Band) -->
+    <section class="section gateway-section" id="agri-gateway">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow eyebrow-teal" id="gwEyebrow">Agri Gateway</span>
+            <h2 id="gwTitle">Agri Gateway — Citizen &amp; Farmer Services</h2>
+            <p id="gwSubtitle">Curated digital portals giving farmers and stakeholders direct access to registration, advisories, market intelligence, and income support.</p>
+          </div>
+          <a href="admin.html#gateway" class="btn btn-outline btn-sm admin-edit-pill">Edit in Admin Console</a>
+        </div>
+        <div class="gateway-grid" id="gatewayGrid"></div>
+      </div>
+    </section>
+
+    <!-- Band 2: Employee Application Hub (Crisp Mist Band) -->
+    <section class="section app-hub-section" id="app-hub">
+      <div class="container">
+        <div class="section-head hub-head">
+          <div>
+            <span class="eyebrow eyebrow-blue" id="hubEyebrow">Internal Workplace</span>
+            <h2 id="hubTitleText">Employee Application Hub</h2>
+            <p id="hubSubtitleText">Launch departmental and employee applications in one organized cockpit. Switch between Grid, Tiles, or List view and star favorites.</p>
+          </div>
+          <span class="health-pill">
+            <span class="status-dot green"></span>
+            <span id="onlineCountLabel">18 Online · 19 Total</span>
+          </span>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="hub-toolbar">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" class="search-icon" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" id="appSearch" placeholder="Search AIMS, KATHIR, e-Office, SPARK, BiMS, payroll..." aria-label="Search applications" />
+            <button type="button" id="clearSearchBtn" class="clear-search hidden" aria-label="Clear search">×</button>
+          </div>
+
+          <div class="toolbar-controls">
+            <select id="audienceFilter" class="select-control" aria-label="Filter by access type">
+              <option value="all">All Access Types</option>
+              <option value="internal">Internal (Employee)</option>
+              <option value="dual">Officer &amp; Citizen</option>
+            </select>
+
+            <select id="sortControl" class="select-control" aria-label="Sort applications">
+              <option value="popular">Sort: Priority</option>
+              <option value="az">Sort: A–Z</option>
+            </select>
+
+            <div class="view-switcher" role="group" aria-label="Application layout">
+              <button type="button" class="view-btn active" data-view="launcher" title="Squircle Launcher View">
+                <svg viewBox="0 0 24 24" class="icon-xs" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="4.5" height="4.5" rx="1.2"/><rect x="9.75" y="3" width="4.5" height="4.5" rx="1.2"/><rect x="16.5" y="3" width="4.5" height="4.5" rx="1.2"/><rect x="3" y="9.75" width="4.5" height="4.5" rx="1.2"/><rect x="9.75" y="9.75" width="4.5" height="4.5" rx="1.2"/><rect x="16.5" y="9.75" width="4.5" height="4.5" rx="1.2"/><rect x="3" y="16.5" width="4.5" height="4.5" rx="1.2"/><rect x="9.75" y="16.5" width="4.5" height="4.5" rx="1.2"/><rect x="16.5" y="16.5" width="4.5" height="4.5" rx="1.2"/></svg>
+                <span>Launcher</span>
+              </button>
+              <button type="button" class="view-btn" data-view="grid" title="Detailed Bento Cards">
+                <svg viewBox="0 0 24 24" class="icon-xs" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                <span>Cards</span>
+              </button>
+              <button type="button" class="view-btn" data-view="list" title="List View">
+                <svg viewBox="0 0 24 24" class="icon-xs" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                <span>List</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category Chips -->
+        <div class="category-bar" id="categoryBar" role="tablist" aria-label="Application categories"></div>
+
+        <div class="hub-status-row">
+          <div id="resultsSummary" class="results-summary">Showing 19 applications</div>
+        </div>
+
+        <!-- The Application Hub (OS Squircle Launcher default) -->
+        <div id="appGrid" class="app-grid view-launcher" aria-live="polite"></div>
+
+        <div id="emptyState" class="empty-state hidden">
+          <h3>No matching applications</h3>
+          <p>Try adjusting your search keywords or category tab.</p>
+          <button type="button" id="resetFiltersBtn" class="btn btn-primary btn-sm">Reset filters</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 2B: Internal App Hub (Soft Lavender-Slate Band · Distinct Intranet Workspace) -->
+    <section class="section internal-hub-section" id="internal-hub">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow eyebrow-purple" id="intHubEyebrow">Restricted · Intranet &amp; SSO</span>
+            <h2 id="intHubTitle">Internal App Hub</h2>
+            <p id="intHubSubtitle">Internal office utilities and SSO-protected tools for Directorate officials — fully managed from the Admin Console.</p>
+          </div>
+          <a href="admin.html#internal" class="btn btn-outline btn-sm admin-edit-pill" id="editInternalHubBtn">Manage Internal Apps</a>
+        </div>
+
+        <div class="internal-controls">
+          <div class="wing-filter-bar" id="intGroupBar" role="tablist" aria-label="Filter internal apps by group"></div>
+          <div class="search-wrap dir-search-wrap">
+            <svg viewBox="0 0 24 24" class="search-icon" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" id="internalSearch" placeholder="Search internal apps..." aria-label="Search internal apps" />
+          </div>
+        </div>
+
+        <div class="internal-hub-grid" id="internalHubGrid"></div>
+      </div>
+    </section>
+
+    <!-- Band 3: Flagship Schemes (Warm Harvest Champagne Band) -->
+    <section class="section schemes-section" id="schemes">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow eyebrow-amber" id="schemesEyebrow">Strategic Initiatives</span>
+            <h2 id="schemesTitle">Flagship Schemes &amp; Missions</h2>
+            <p id="schemesSubtitle">Core state and central agricultural programs — fully managed and updated from the Admin Console.</p>
+          </div>
+          <a href="admin.html#schemes" class="btn btn-outline btn-sm admin-edit-pill">Manage Schemes in Admin</a>
+        </div>
+        <div class="schemes-grid" id="schemesGrid"></div>
+      </div>
+    </section>
+
+    <!-- Band 4: Directorate Sections ONLY (Cool Slate-Indigo Band, Clean & Color-Coded) -->
+    <section class="section directorate-section" id="divisions">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow eyebrow-indigo" id="dirEyebrow">Vikas Bhavan · Thiruvananthapuram</span>
+            <h2 id="dirTitle">Directorate Sections</h2>
+            <p id="dirSubtitle">Organized directory of Directorate sections, official email IDs, contact numbers, and portfolios handled.</p>
+          </div>
+          <a href="admin.html#directorate" class="btn btn-outline btn-sm admin-edit-pill">Edit Sections &amp; Mail IDs</a>
+        </div>
+
+        <div class="dir-controls">
+          <div class="wing-filter-bar" id="wingFilterBar" role="tablist" aria-label="Filter by wing"></div>
+          <div class="search-wrap dir-search-wrap">
+            <svg viewBox="0 0 24 24" class="search-icon" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" id="sectionSearch" placeholder="Search section, email ID, or portfolio..." aria-label="Search Directorate sections" />
+          </div>
+        </div>
+
+        <!-- Aligned Directory Table with Expandable Portfolios -->
+        <div class="dir-directory-shell">
+          <div class="dir-table-head" aria-hidden="true">
+            <span id="dirColSection">Section</span>
+            <span id="dirColHead">Office &amp; Head</span>
+            <span id="dirColEmail">Official Email &amp; Phone</span>
+            <button type="button" id="toggleAllSectionsBtn" class="dir-expand-all-btn">Expand All</button>
+          </div>
+          <div class="sections-directory" id="sectionsGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 5: Contact Band (Deep Forest Band) -->
+    <section class="section contact-section" id="contact">
+      <div class="container contact-grid" id="contactGrid"></div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong id="footerTitleText">Directorate of Agriculture Development and Farmers' Welfare</strong>
+        <p id="footerNoteText">Government of Keralam · Modern Digital Cockpit for Officials and Farmers · Toll-Free: 1800-425-1661</p>
+      </div>
+      <div class="footer-links">
+        <a href="#agri-gateway">Agri Gateway</a>
+        <a href="#app-hub">App Hub</a>
+        <a href="#internal-hub">Internal Hub</a>
+        <a href="#schemes">Schemes</a>
+        <a href="#divisions">Directorate</a>
+        <a href="#contact">Contact</a>
+        <a href="admin.html">Admin Console</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- App Detail Modal -->
+  <div id="appModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalAppTitle">
+    <div class="modal-card">
+      <button type="button" class="modal-close" data-close-modal="appModal" aria-label="Close modal">×</button>
+      <div id="appModalContent"></div>
+    </div>
+  </div>
+
+  <!-- SSO Login Placeholder Modal -->
+  <div id="ssoModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ssoModalTitle">
+    <div class="modal-card modal-sm sso-modal-card">
+      <button type="button" class="modal-close" data-close-modal="ssoModal" aria-label="Close SSO dialog">×</button>
+      <div class="sso-shield-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+      </div>
+      <span class="eyebrow eyebrow-blue">Single Sign-On</span>
+      <h3 id="ssoModalTitle">Kerala SSO Integration</h3>
+      <p class="modal-desc">Unified employee and official authentication will be connected here in the next phase, enabling single sign-on across internal applications and the Admin Console.</p>
+      <div class="sso-status-box">
+        <span class="status-dot amber"></span>
+        <span><strong>Status:</strong> Scheduled for integration — no credentials required in this preview.</span>
+      </div>
+      <div class="modal-actions-row">
+        <button type="button" class="btn btn-outline btn-sm" data-close-modal="ssoModal">Close</button>
+        <a href="admin.html" class="btn btn-primary btn-sm">Open Admin Console (Preview)</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command Palette (Ctrl+K) -->
+  <div id="cmdModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Quick search">
+    <div class="cmd-dialog">
+      <div class="cmd-input-row">
+        <svg viewBox="0 0 24 24" class="icon-sm" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" id="cmdInput" placeholder="Search apps, Agri Gateway, schemes, Directorate sections or emails..." autocomplete="off" />
+        <kbd>ESC</kbd>
+      </div>
+      <div id="cmdResults" class="cmd-results"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastStack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="data.js?v=8"></script>
+  <script src="store.js?v=8"></script>
+  <script src="app.js?v=8"></script>
+</body>
+</html>
