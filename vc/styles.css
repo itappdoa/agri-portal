@@ -1,0 +1,82 @@
+/* VCR Portal (Video Conference Reservation Portal) — Theme & Component Styles */
+html {
+  font-size: 16px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.theme-light {
+  color-scheme: light;
+  --bg-page: #F4F6FA;
+  --bg-sidebar: #ECEEF9;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #F8FAFC;
+  --bg-input: #FFFFFF;
+  --bg-hover: #EEF2FF;
+  --border-ui: #E2E8F0;
+  --border-sidebar: #DFE3F3;
+  --border-input: #CBD5E1;
+  --text-main: #1E293B;
+  --text-muted: #64748B;
+  --text-id: #009AA8;
+  --text-date: #B91C1C;
+  --topbar-bg: linear-gradient(90deg, #F5F6FA 0%, #EFE9FE 55%, #C9B8FF 100%);
+  --topbar-text: #2D2A55;
+}
+
+.theme-dark {
+  color-scheme: dark;
+  --bg-page: #0B1120;
+  --bg-sidebar: #111827;
+  --bg-card: #1E293B;
+  --bg-subtle: #162032;
+  --bg-input: #0F172A;
+  --bg-hover: #273549;
+  --border-ui: #334155;
+  --border-sidebar: #1F2937;
+  --border-input: #475569;
+  --text-main: #F1F5F9;
+  --text-muted: #94A3B8;
+  --text-id: #2DD4BF;
+  --text-date: #FCA5A5;
+  --topbar-bg: linear-gradient(90deg, #111827 0%, #1E1B4B 60%, #312E81 100%);
+  --topbar-text: #F8FAFC;
+}
+
+.grad-topbar {
+  background: var(--topbar-bg);
+}
+
+.grad-banner {
+  background: linear-gradient(90deg, #009FB2 0%, #2779D9 48%, #7E64FF 78%, #A57BF8 100%);
+}
+
+.grad-pill {
+  background: linear-gradient(90deg, #00A8B5 0%, #5B6DF6 55%, #7E63FF 100%);
+}
+
+.grad-cta {
+  background: linear-gradient(90deg, #00A7B5 0%, #3E77EC 50%, #7C5CFA 100%);
+}
+
+.teal-header {
+  background: #009AA8;
+}
+
+.ui-field {
+  background-color: var(--bg-input) !important;
+  color: var(--text-main) !important;
+  border-color: var(--border-input) !important;
+}
+
+.ui-field::placeholder {
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
+.ui-field option {
+  background-color: var(--bg-card);
+  color: var(--text-main);
+}
