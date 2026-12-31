@@ -490,12 +490,18 @@
     }
   }
 
-  function findBookingById(id) {
+  function findBookingById(idOrPredicate) {
+    const pred = typeof idOrPredicate === "function"
+      ? idOrPredicate
+      : (x => x.id === idOrPredicate);
     const live = state.bookings || [];
-    const hit = live.find(x => x.id === id);
+    const hit = live.find(pred);
     if (hit) return hit;
     const hist = state.historyRows || [];
-    return hist.find(x => x.id === id) || null;
+    const histHit = hist.find(pred);
+    if (histHit) return histHit;
+    const disp = state.displayBookings || [];
+    return disp.find(pred) || null;
   }
 
   async function loadBootstrap() {
