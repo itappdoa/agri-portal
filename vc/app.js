@@ -279,6 +279,9 @@
       category: "Gmeet",
       participants: 25,
       clientLink: "",
+      needRecording: false,
+      needStreaming: false,
+      needParticipantList: false,
       repeatWeeks: 1,
       ccEmails: "",
       title: "",
@@ -286,6 +289,7 @@
     },
     bulkUsersText: "",
     confirmBookingModal: null,
+    inviteModal: null,
     approveModal: null,
     rejectModal: null,
     rescheduleModal: null,
@@ -296,9 +300,11 @@
     linkModal: null,
     otpModal: false,
     otpStep: "email",
+    userAuthMethod: "otp",
     otpEmail: savedSession?.user?.email || "",
     otpCode: "",
     otpError: "",
+    loadingLabel: "Saving…",
     historyFilter: "All",
     historyYear: "All",
     historyMonth: "All",
@@ -356,9 +362,37 @@
     if (displayRefreshTimer) { clearInterval(displayRefreshTimer); displayRefreshTimer = null; }
   }
 
+  function loadingLabelForAction(action) {
+    const map = {
+      createBooking: "Creating meeting…",
+      approveBooking: "Confirming & sending invite…",
+      rejectBooking: "Rejecting & emailing user…",
+      cancelBooking: "Cancelling meeting…",
+      rescheduleBooking: "Postponing / rescheduling…",
+      extendMeeting: "Extending live meeting…",
+      toggleAvReady: "Updating AV status…",
+      updateClientLink: "Saving meeting link…",
+      onboardUser: "Onboarding user…",
+      bulkOnboardUsers: "Onboarding users…",
+      editUser: "Saving user details…",
+      deleteUser: "Deleting user…",
+      setAdminPassword: "Updating VC Admin password…",
+      setUserPin: "Saving 4-digit PIN…",
+      requestOtp: "Sending OTP…",
+      verifyOtp: "Verifying OTP…",
+      verifyPin: "Verifying 4-digit PIN…",
+      verifyPassword: "Signing in…",
+      getBootstrapData: "Loading portal data…",
+      getPublicDisplayData: "Loading schedule…",
+      exportBookingsHistory: "Preparing CSV export…"
+    };
+    return map[action] || "Saving…";
+  }
+
   async function apiCall(action, payload = {}) {
     if (!IS_LIVE_API) return null;
     state.loading = true;
+    state.loadingLabel = loadingLabelForAction(action);
     render();
     try {
       const res = await fetch(API_URL, {
@@ -760,9 +794,12 @@
     const f = state.bookForm;
     const bucket = getResourceBucket(f.vcOption, f.category);
     const conflict = findConflict(f.date, slot, addMins(slot, 60), bucket);
-    if (conflict) {
-      toast(`${bucket} slot (${format12h(slot)}) is already ${conflict.status.toLowerCase()} ("${conflict.title}"). Please choose another slot or contact VC Admin.`, "error");
+    if (conflict && isAdminRole()) {
+      toast(`${bucket} slot (${format12h(slot)}) is already ${conflict.status.toLowerCase()} ("${conflict.title}"). Cancel or postpone it first to book directly.`, "error");
       return;
+    }
+    if (conflict && !f.selectedSlots.includes(slot)) {
+      toast(`⚠️ ${bucket} slot (${format12h(slot)}) is already booked. Selecting as Waitlist — it may not be confirmed unless cancelled.`, "error");
     }
     if (f.selectedSlots.includes(slot)) {
       f.selectedSlots = f.selectedSlots.filter(s => s !== slot);
@@ -779,14 +816,17 @@
     } else {
       state.bookForm.date = val || TODAY;
     }
-    const bucket = getResourceBucket(state.bookForm.vcOption, state.bookForm.category);
-    state.bookForm.selectedSlots = state.bookForm.selectedSlots.filter(
-      s => !findConflict(state.bookForm.date, s, addMins(s, 60), bucket)
-    );
+    if (isAdminRole()) {
+      const bucket = getResourceBucket(state.bookForm.vcOption, state.bookForm.category);
+      state.bookForm.selectedSlots = state.bookForm.selectedSlots.filter(
+        s => !findConflict(state.bookForm.date, s, addMins(s, 60), bucket)
+      );
+    }
     render();
   }
 
   function dropConflictingSelectedSlots() {
+    if (!isAdminRole()) return;
     const f = state.bookForm;
     const bucket = getResourceBucket(f.vcOption, f.category);
     f.selectedSlots = f.selectedSlots.filter(s => !findConflict(f.date, s, addMins(s, 60), bucket));
@@ -836,17 +876,20 @@
     const weeks = Math.max(1, Math.min(4, Number(f.repeatWeeks) || 1));
     const bucket = getResourceBucket(f.vcOption, f.category);
 
-    // Strictly block ANY booked, pending, or completed slot in the SAME resource lane
-    const blocked = [];
-    for (let w = 0; w < weeks; w++) {
-      const dStr = addDaysISO(f.date, w * 7);
-      f.selectedSlots.forEach((slot) => {
-        const ov = findConflict(dStr, slot, addMins(slot, 60), bucket);
-        if (ov) blocked.push(`${formatDateDMY(dStr)} ${format12h(slot)} (${ov.status})`);
-      });
+    // Check Studio/Hall conflicts: Admin cannot double-book directly; Users are warned & submitted as WAITLIST.
+    // Link Only is exempted (multiple concurrent bookings allowed).
+    const waitlistHits = [];
+    if (bucket !== "Link Only") {
+      for (let w = 0; w < weeks; w++) {
+        const dStr = addDaysISO(f.date, w * 7);
+        f.selectedSlots.forEach((slot) => {
+          const ov = findConflict(dStr, slot, addMins(slot, 60), bucket);
+          if (ov) waitlistHits.push(`${formatDateDMY(dStr)} ${format12h(slot)} (${ov.title})`);
+        });
+      }
     }
-    if (blocked.length > 0) {
-      toast(`${bucket} slot already booked/held on ${blocked[0]}. You cannot book this slot — please choose another slot or contact VC Admin.`, "error");
+    if (waitlistHits.length > 0 && isAdminRole()) {
+      toast(`${bucket} slot already booked/held on ${waitlistHits[0]}. Cancel or postpone that booking first.`, "error");
       return;
     }
 
@@ -861,7 +904,11 @@
       participants,
       title: f.title.trim(),
       ccEmails: parseCcList(f.ccEmails).join(", "),
-      clientLink: isClientLinkOption(f.vcOption) ? (f.clientLink || "").trim() : "",
+      clientLink: (isClientLinkOption(f.vcOption) || f.category === "Zoho meet") ? (f.clientLink || "").trim() : "",
+      needRecording: Boolean(f.needRecording),
+      needStreaming: Boolean(f.needStreaming),
+      needParticipantList: Boolean(f.needParticipantList),
+      waitlistHits,
       notes: f.notes.trim()
     };
     render();
@@ -899,6 +946,9 @@
           category: cm.category,
           participants: cm.participants,
           clientLink: cm.clientLink,
+          needRecording: Boolean(cm.needRecording),
+          needStreaming: Boolean(cm.needStreaming),
+          needParticipantList: Boolean(cm.needParticipantList),
           ccEmails: cm.ccEmails,
           title: cm.title,
           notes: cm.notes
@@ -909,6 +959,9 @@
         state.bookForm.title = "";
         state.bookForm.notes = "";
         state.bookForm.clientLink = "";
+        state.bookForm.needRecording = false;
+        state.bookForm.needStreaming = false;
+        state.bookForm.needParticipantList = false;
         state.bookForm.ccEmails = "";
         state.bookForm.repeatWeeks = 1;
         state.bookForm.selectedSlots = [];
@@ -1303,11 +1356,13 @@
     const email = f.email.value.trim().toLowerCase();
     const dept = f.dept.value.trim() || "General";
     const role = f.role.value;
+    const pin = (f.pin?.value || "").trim();
     if (!name || !email) return;
+    if (pin && !/^\d{4}$/.test(pin)) { toast("Optional PIN must be exactly 4 digits.", "error"); return; }
 
     if (IS_LIVE_API) {
       try {
-        const res = await apiCall("onboardUser", { name, email, dept, role });
+        const res = await apiCall("onboardUser", { name, email, dept, role, pin });
         f.reset();
         await loadBootstrap();
         toast(res.message || `Onboarded ${name}.`);
@@ -1371,8 +1426,24 @@
   function openEditUserModal(id) {
     const u = state.users.find(x => x.id === id);
     if (!u || !canManageTargetUser(u)) { toast("Only SuperAdmin can edit admin accounts.", "error"); return; }
-    state.editUserModal = { id: u.id, name: u.name, email: u.email, dept: u.dept || "General", role: u.role, status: u.status };
+    state.editUserModal = { id: u.id, name: u.name, email: u.email, dept: u.dept || "General", role: u.role, status: u.status, pin: "" };
     render();
+  }
+
+  async function saveAdminPassword(e) {
+    e.preventDefault();
+    const p1 = (e.target.newPass?.value || "").trim();
+    const p2 = (e.target.confirmPass?.value || "").trim();
+    if (p1.length < 6) { toast("Password must be at least 6 characters.", "error"); return; }
+    if (p1 !== p2) { toast("Passwords do not match.", "error"); return; }
+    if (!IS_LIVE_API) { toast("Demo mode: password updated locally."); e.target.reset(); return; }
+    try {
+      const res = await apiCall("setAdminPassword", { newPassword: p1 });
+      e.target.reset();
+      toast(res.message || "VC Admin password updated.");
+    } catch (err) {
+      toast(err.message, "error");
+    }
   }
 
   async function saveEditUser(e) {
@@ -1469,12 +1540,16 @@
 
     if (IS_LIVE_API) {
       try {
-        const res = await apiCall("requestOtp", useEmailInput ? { email } : { role: selectedRole });
+        const preferredMethod = (useEmailInput && state.userAuthMethod === "pin") ? "pin" : "otp";
+        const res = await apiCall("requestOtp", useEmailInput ? { email, preferredMethod } : { role: selectedRole });
         state.otpError = "";
         if (res.email) state.otpEmail = res.email;
         if (res.authMethod === "password") {
           state.otpStep = "password";
           toast("VC Admin detected. Enter your password.");
+        } else if (res.authMethod === "pin") {
+          state.otpStep = "pin";
+          toast("Enter your 4-digit PIN.");
         } else {
           state.otpStep = "code";
           toast(`6-digit OTP sent to ${state.otpEmail}.`);
@@ -1721,24 +1796,75 @@
     return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${cls}">${lane}: ${lbl}</span>`;
   }
 
+  async function verifyPin() {
+    const pin = (document.getElementById("otp-pin")?.value || "").trim();
+    if (!/^\d{4}$/.test(pin)) { state.otpError = "Please enter a valid 4-digit numeric PIN."; render(); return; }
+    if (IS_LIVE_API) {
+      try {
+        const res = await apiCall("verifyPin", { email: state.otpEmail, pin });
+        await finishSignIn(res.user, res.token);
+      } catch (err) {
+        state.otpError = err.message;
+        render();
+      }
+      return;
+    }
+    const user = state.users.find(u => u.email.toLowerCase() === state.otpEmail.toLowerCase());
+    if (user) await finishSignIn(user, "");
+  }
+
   function formatShareInvite(b) {
-    return [
+    const extras = [];
+    if (b.needRecording) extras.push("Recording");
+    if (b.needStreaming) extras.push("Streaming");
+    if (b.needParticipantList) extras.push("Participant List");
+    const lines = [
       `Meeting: ${b.title}`,
       `Date: ${formatDateDMY(b.date)}`,
       `Time: ${format12h(b.startTime)} – ${format12h(b.endTime)}`,
       `Mode: ${b.vcOption} (${b.category})`,
       b.meetLink ? `Join Link: ${b.meetLink}` : `Venue: VC Hall (In-Person)`
-    ].join("\n");
+    ];
+    if (extras.length) lines.push(`Options: ${extras.join(", ")}`);
+    return lines.join("\n");
   }
 
   function copyInviteMessage(id) {
     const b = findBookingById(x => x.id === id);
     if (!b) return;
-    const text = formatShareInvite(b);
+    state.inviteModal = {
+      id: b.id,
+      title: b.title,
+      text: formatShareInvite(b),
+      copied: false
+    };
+    render();
+  }
+
+  function copyInviteModalText() {
+    if (!state.inviteModal) return;
+    const text = state.inviteModal.text;
+    const markCopied = () => {
+      if (state.inviteModal) {
+        state.inviteModal.copied = true;
+        toast("✓ Invitation copied — ready to paste in WhatsApp / Email!");
+        render();
+        setTimeout(() => {
+          if (state.inviteModal && state.inviteModal.copied) {
+            state.inviteModal.copied = false;
+            render();
+          }
+        }, 2500);
+      }
+    };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(() => toast("Invite message copied for WhatsApp / Email!")).catch(() => toast("Copy failed; select text manually.", "error"));
+      navigator.clipboard.writeText(text).then(markCopied).catch(() => {
+        const ta = document.getElementById("invite-modal-text");
+        if (ta) { ta.select(); try { document.execCommand("copy"); markCopied(); } catch { toast("Select the text and press Ctrl+C.", "error"); } }
+      });
     } else {
-      toast("Clipboard unavailable in this browser.", "error");
+      const ta = document.getElementById("invite-modal-text");
+      if (ta) { ta.select(); try { document.execCommand("copy"); markCopied(); } catch { toast("Select the text and press Ctrl+C.", "error"); } }
     }
   }
 
@@ -2085,6 +2211,7 @@
                               ` : ""}
                               ${isAdminRole() && b.status === "Active" ? `
                                 <button onclick="VC.openExtendModal('${b.id}')" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium border border-[var(--border-input)] hover:bg-[var(--bg-hover)]">Extend</button>
+                                <button onclick="VC.openRescheduleModal('${b.id}')" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-[#5B6DF6]/50 text-[#5B6DF6] hover:bg-[var(--bg-hover)]">Postpone</button>
                                 <button onclick="VC.adminCancelBooking('${b.id}')" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium text-[#EF4444] border border-[#EF4444]/40 hover:bg-[#EF4444]/10">Cancel</button>
                               ` : ""}
                               ${isAdminRole() && (b.status === "Completed" || b.status === "Cancelled" || b.status === "Rejected") ? `
@@ -2219,24 +2346,45 @@
               `}
             </div>
 
-            ${f.category !== "Physical meeting" && isClientLinkOption(f.vcOption) ? `
+            ${f.category !== "Physical meeting" && (isClientLinkOption(f.vcOption) || f.category === "Zoho meet") ? `
               <div>
-                <label class="text-sm font-semibold text-[var(--text-main)] block mb-2">Client Meeting Link <span class="text-xs font-normal text-[var(--text-muted)]">(Optional — can also add/update later)</span></label>
+                <label class="text-sm font-semibold text-[var(--text-main)] block mb-2">
+                  ${f.category === "Zoho meet" ? "Zoho Meet Link" : "Client Meeting Link"}
+                  <span class="text-xs font-normal text-[var(--text-muted)]">(Paste now, or Admin can add/update later)</span>
+                </label>
                 <input type="url" value="${escapeHtml(f.clientLink || "")}" oninput="VC.setBookFieldSilent('clientLink', this.value)"
-                  placeholder="https://... (Leave blank if adding later)"
+                  placeholder="${f.category === "Zoho meet" ? "https://meet.zoho.in/..." : "https://... (Leave blank if adding later)"}"
                   class="ui-field w-full px-4 py-2.5 rounded-full text-sm border" />
               </div>
             ` : ""}
 
-            ${f.category === "Gmeet" && !isOverMax ? `
-              <div class="p-3.5 rounded-xl bg-[#F59E0B]/10 border border-[#F59E0B]/40 text-sm text-[var(--text-main)]">
-                <strong>Gmeet (Up to 100):</strong> Recording and participant list are <strong>not available</strong> in Gmeet. For recording or participant list, choose <strong>Zoho meet</strong>.
+            ${f.category === "Gmeet" && !isClientLinkOption(f.vcOption) && !isOverMax ? `
+              <div class="p-3.5 rounded-xl bg-[#10B981]/10 border border-[#10B981]/35 text-sm text-[var(--text-main)]">
+                <strong>✨ Gmeet (Up to 100):</strong> Google Meet link will be <strong>auto-generated</strong> and a Calendar invite will be sent automatically on confirmation.
               </div>
             ` : f.category === "Zoho meet" && !isOverMax ? `
               <div class="p-3.5 rounded-xl bg-[#009AA8]/10 border border-[#009AA8]/35 text-sm text-[var(--text-main)]">
-                <strong>Zoho meet (Up to 250):</strong> Recording and participant list are <strong>available</strong>.
+                <strong>Zoho meet (Up to 250):</strong> Paste your Zoho Meet link above (or Admin can add it during confirmation). Recording, streaming & participant list supported.
               </div>
             ` : ""}
+
+            <div class="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-ui)]">
+              <div class="text-sm font-semibold text-[var(--text-main)] mb-2.5">Additional Requirements (Optional)</div>
+              <div class="flex flex-wrap gap-5 text-sm text-[var(--text-main)]">
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" ${f.needRecording ? "checked" : ""} onchange="VC.setBookField('needRecording', this.checked)" class="w-4 h-4 accent-[#009AA8]" />
+                  <span>Recording</span>
+                </label>
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" ${f.needStreaming ? "checked" : ""} onchange="VC.setBookField('needStreaming', this.checked)" class="w-4 h-4 accent-[#009AA8]" />
+                  <span>Streaming</span>
+                </label>
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" ${f.needParticipantList ? "checked" : ""} onchange="VC.setBookField('needParticipantList', this.checked)" class="w-4 h-4 accent-[#009AA8]" />
+                  <span>Need Participant List</span>
+                </label>
+              </div>
+            </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div>
@@ -2282,18 +2430,24 @@
                     return `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${hit ? (hit.status === 'Pending' ? 'bg-[#F59E0B]/25 text-[#B45309]' : 'bg-[#EF4444]/20 text-[#EF4444]') : 'bg-[#10B981]/20 text-[#10B981]'}" title="${l}: ${stLbl}">${sh}</span>`;
                   }).join("");
                   const statusText = conflict
-                    ? `${escapeHtml(activeBucket)} ${conflict.status === "Pending" ? "Pending" : "Booked"} — Contact Admin`
+                    ? (isAdminRole()
+                        ? `${escapeHtml(activeBucket)} ${conflict.status === "Pending" ? "Pending" : "Booked"} — Cancel First`
+                        : (sel ? "Waitlist Selected" : `${escapeHtml(activeBucket)} Booked — Waitlist`))
                     : (sel
                         ? "Selected"
                         : (activeBucket === "Link Only" && linkCount > 0 ? `${linkCount} booked · Open` : (activeBucket === "Link Only" ? "Open (Multi)" : "Available")));
                   return `
                     <button type="button" onclick="VC.toggleBookSlot('${s}')"
                       class="px-3 py-2.5 rounded-xl text-xs font-semibold border transition text-center space-y-1.5
-                        ${conflict
+                        ${conflict && isAdminRole()
                           ? 'opacity-55 cursor-not-allowed border-[var(--border-ui)] bg-[var(--bg-subtle)] text-[var(--text-muted)]'
-                          : sel
-                            ? 'grad-pill text-white border-transparent shadow-sm'
-                            : 'border-[var(--border-input)] bg-[var(--bg-input)] text-[var(--text-main)] hover:border-[#5B6DF6]'}">
+                          : conflict && sel
+                            ? 'bg-[#F59E0B] text-white border-[#D97706] shadow-sm'
+                            : conflict
+                              ? 'border-[#F59E0B]/60 bg-[#F59E0B]/10 text-[#B45309] hover:border-[#F59E0B]'
+                              : sel
+                                ? 'grad-pill text-white border-transparent shadow-sm'
+                                : 'border-[var(--border-input)] bg-[var(--bg-input)] text-[var(--text-main)] hover:border-[#5B6DF6]'}">
                       <div>${format12h(s)} – ${format12h(end)}</div>
                       <div class="text-[11px] opacity-90">${statusText}</div>
                       <div class="flex justify-center gap-1">${laneStatus}</div>
@@ -2469,8 +2623,8 @@
                           <button onclick="VC.adminCancelBooking('${b.id}')" class="px-2.5 py-1 rounded-full text-xs font-semibold text-[#EF4444] border border-[#EF4444]/40 hover:bg-[#EF4444]/10">Cancel</button>
                         ` : ""}
                         ${b.status === "Active" ? `
+                          <button onclick="VC.openRescheduleModal('${b.id}')" class="px-2.5 py-1 rounded-full text-xs font-semibold border border-[#5B6DF6]/40 text-[#5B6DF6] hover:bg-[var(--bg-hover)]">Postpone</button>
                           <button onclick="VC.adminCancelBooking('${b.id}')" class="px-2.5 py-1 rounded-full text-xs font-semibold text-[#EF4444] border border-[#EF4444]/40 hover:bg-[#EF4444]/10">Cancel</button>
-                          <button onclick="VC.openRescheduleModal('${b.id}')" class="px-2.5 py-1 rounded-full text-xs font-semibold border border-[#5B6DF6]/40 text-[#5B6DF6] hover:bg-[var(--bg-hover)]">Reschedule</button>
                         ` : ""}
                         ${b.status === "Completed" || b.status === "Cancelled" || b.status === "Rejected" ? `
                           <button onclick="VC.openRescheduleModal('${b.id}')" class="px-2.5 py-1 rounded-full text-xs font-semibold border border-[#5B6DF6]/40 text-[#5B6DF6] hover:bg-[var(--bg-hover)]">Revoke & Reschedule</button>
@@ -2521,6 +2675,10 @@
                   <span class="font-mono font-semibold" style="color: var(--text-id)">${escapeHtml(b.id)}</span>
                   <span class="font-bold text-[var(--text-main)] text-base">${escapeHtml(b.title)}</span>
                   ${statusBadge(b.status)}
+                  ${(b.isWaitlist || String(b.notes || "").includes("[WAITLIST]")) ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F59E0B]/20 text-[#B45309] border border-[#F59E0B]/40">WAITLIST</span>` : ""}
+                  ${b.needRecording ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EF4444]/15 text-[#EF4444]">REC</span>` : ""}
+                  ${b.needStreaming ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#7C5CFA]/15 text-[#7C5CFA]">STREAM</span>` : ""}
+                  ${b.needParticipantList ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#009AA8]/15 text-[var(--text-id)]">LIST</span>` : ""}
                 </div>
                 <div class="text-[var(--text-main)]">
                   📅 ${formatDateDMY(b.date)} · ${format12h(b.startTime)}–${format12h(b.endTime)} · <strong>${escapeHtml(getResourceBucket(b.vcOption, b.category))}</strong> (${escapeHtml(b.vcOption)}) · ${escapeHtml(b.category)} · ${b.participants} pax
@@ -2588,17 +2746,28 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="space-y-6">
           <form onsubmit="VC.onboardUser(event)" class="bg-[var(--bg-card)] border border-[var(--border-ui)] rounded-2xl p-5 space-y-4">
-            <h3 class="text-base font-bold text-[var(--text-main)]">Onboard OTP User</h3>
-            <p class="text-sm text-[var(--text-muted)]">Only onboarded emails can sign in via OTP.</p>
+            <h3 class="text-base font-bold text-[var(--text-main)]">Onboard User</h3>
+            <p class="text-sm text-[var(--text-muted)]">Users sign in via OTP or optional 4-digit PIN.</p>
             <input name="name" placeholder="Full Name" required class="ui-field w-full px-4 py-2.5 rounded-full text-sm border" />
             <input name="email" type="email" placeholder="Work Email" required class="ui-field w-full px-4 py-2.5 rounded-full text-sm border" />
             <input name="dept" placeholder="Section" class="ui-field w-full px-4 py-2.5 rounded-full text-sm border" />
+            <input name="pin" type="text" maxlength="4" pattern="[0-9]{4}" placeholder="Optional 4-digit PIN (e.g. 1234)" class="ui-field w-full px-4 py-2.5 rounded-full text-sm font-mono border" />
             <select name="role" class="ui-field w-full px-4 py-2.5 rounded-full text-sm border">
               <option value="User">User</option>
               ${canAssignAdmin ? `<option value="VC Admin">VC Admin</option><option value="Monitoring Admin">Monitoring Admin</option><option value="SuperAdmin">SuperAdmin</option>` : ""}
             </select>
             <button type="submit" class="w-full grad-cta text-white py-2.5 rounded-full text-sm font-semibold">+ Onboard User</button>
           </form>
+
+          ${canAssignAdmin ? `
+            <form onsubmit="VC.saveAdminPassword(event)" class="bg-[var(--bg-card)] border border-[#5B6DF6]/40 rounded-2xl p-5 space-y-3.5">
+              <h3 class="text-base font-bold text-[var(--text-main)]">VC Admin Login Password</h3>
+              <p class="text-xs text-[var(--text-muted)]">Set or change the password used when signing in as <strong>VC Admin</strong> (stored as SHA-256 hash).</p>
+              <input name="newPass" type="password" minlength="6" required placeholder="New VC Admin Password (min 6 chars)" class="ui-field w-full px-4 py-2.5 rounded-full text-sm border" />
+              <input name="confirmPass" type="password" minlength="6" required placeholder="Confirm Password" class="ui-field w-full px-4 py-2.5 rounded-full text-sm border" />
+              <button type="submit" class="w-full px-4 py-2.5 rounded-full text-sm font-semibold bg-[#5B6DF6] text-white hover:opacity-95">Save VC Admin Password</button>
+            </form>
+          ` : ""}
 
           <form onsubmit="VC.bulkOnboardUsers(event)" class="bg-[var(--bg-card)] border border-[var(--border-ui)] rounded-2xl p-5 space-y-3.5">
             <h3 class="text-base font-bold text-[var(--text-main)]">Bulk Onboard (CSV / Emails)</h3>
@@ -3111,7 +3280,14 @@
                 <div><strong class="text-[var(--text-main)]">Date:</strong> ${formatDateDMY(cm.date)} ${cm.repeatWeeks > 1 ? `(Weekly × ${cm.repeatWeeks})` : ""}</div>
                 <div><strong class="text-[var(--text-main)]">Slot(s):</strong> ${cm.slots.map(s => `${format12h(s)}–${format12h(addMins(s, 60))}`).join(", ")}</div>
                 <div><strong class="text-[var(--text-main)]">Resource:</strong> ${escapeHtml(cm.resourceBucket)} (${escapeHtml(cm.vcOption)} · ${escapeHtml(cm.category)}) · ${cm.participants} pax</div>
+                ${(cm.needRecording || cm.needStreaming || cm.needParticipantList) ? `<div><strong class="text-[var(--text-main)]">Options:</strong> ${[cm.needRecording && "Recording", cm.needStreaming && "Streaming", cm.needParticipantList && "Participant List"].filter(Boolean).join(", ")}</div>` : ""}
               </div>
+              ${cm.waitlistHits && cm.waitlistHits.length > 0 ? `
+                <div class="p-3.5 rounded-xl bg-[#F59E0B]/15 border border-[#F59E0B]/50 text-xs text-[var(--text-main)]">
+                  <strong class="text-[#B45309]">⚠️ Slot Already Booked (Waitlist Request):</strong><br/>
+                  Your request may <strong>not get confirmed</strong> because this slot is already booked (${escapeHtml(cm.waitlistHits[0])}). Admin can confirm it <strong>only if the existing booking is cancelled</strong>. If Admin takes no action, it will be <strong>auto-cancelled at the scheduled time</strong>.
+                </div>
+              ` : ""}
               <div class="flex justify-end gap-2 pt-2 border-t border-[var(--border-ui)]">
                 <button type="button" onclick="VC.closeModals()" class="px-4 py-2 rounded-full border border-[var(--border-input)]">Back</button>
                 <button type="button" ${state.submitting ? "disabled" : ""} onclick="VC.finalizeBookingSubmission()" class="grad-cta text-white px-5 py-2 rounded-full font-semibold disabled:opacity-50">
@@ -3358,6 +3534,10 @@
                   </select>
                 </div>
               </div>
+              <div>
+                <label class="font-medium block mb-1">Set / Reset 4-Digit PIN <span class="text-xs font-normal text-[var(--text-muted)]">(Optional — leave blank to keep current)</span></label>
+                <input type="text" maxlength="4" pattern="[0-9]{4}" value="${escapeHtml(u.pin || "")}" oninput="VC.setEditUserSilent('pin', this.value)" placeholder="e.g. 1234" class="ui-field w-full px-4 py-2 rounded-full font-mono border" />
+              </div>
               <div class="flex justify-end gap-2 pt-2 border-t border-[var(--border-ui)]">
                 <button type="button" onclick="VC.closeModals()" class="px-4 py-2 rounded-full border border-[var(--border-input)]">Cancel</button>
                 <button type="submit" class="grad-cta text-white px-5 py-2 rounded-full font-semibold">Save Changes</button>
@@ -3405,6 +3585,30 @@
       `;
     }
 
+    if (state.inviteModal) {
+      const inv = state.inviteModal;
+      html += `
+        <div class="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
+          <div class="w-full max-w-md bg-[var(--bg-card)] text-[var(--text-main)] rounded-2xl overflow-hidden shadow-xl border border-[var(--border-ui)] text-sm">
+            <div class="grad-banner px-5 py-4 text-white flex items-center justify-between">
+              <h3 class="text-base font-bold">Ready-to-Share Invitation (${escapeHtml(inv.id)})</h3>
+              <button type="button" onclick="VC.closeModals()" class="text-xs px-3 py-1 rounded-full bg-white/20">Close</button>
+            </div>
+            <div class="p-5 space-y-4">
+              <textarea id="invite-modal-text" readonly rows="7" class="ui-field w-full p-3.5 rounded-xl border font-mono text-xs leading-relaxed">${escapeHtml(inv.text)}</textarea>
+              <div class="flex items-center justify-end gap-2">
+                <button type="button" onclick="VC.closeModals()" class="px-4 py-2 rounded-full border border-[var(--border-input)]">Close</button>
+                <button type="button" onclick="VC.copyInviteModalText()"
+                  class="px-5 py-2 rounded-full font-semibold text-white transition transform ${inv.copied ? "bg-[#10B981] scale-105 shadow-md" : "grad-cta hover:opacity-95"}">
+                  ${inv.copied ? "✓ Copied!" : "📋 Copy Invitation"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     if (state.otpModal) {
       const isBookingMode = state.otpMode === "booking";
       const showEmailInput = isBookingMode || state.loginRole === "User";
@@ -3426,18 +3630,32 @@
                   </div>
                 `}
                 ${showEmailInput ? `
-                  <div>
-                    <label class="font-semibold block mb-1 text-[var(--text-main)]">Registered Email ID</label>
-                    <input id="otp-email" type="email" value="${escapeHtml(state.otpEmail)}" oninput="VC.setOtpEmailSilent(this.value)" placeholder="name@organization.org" class="ui-field w-full px-4 py-2.5 rounded-full border" />
-                    <p class="text-xs text-[var(--text-muted)] mt-1.5">Not registered yet? Please contact <strong>VC Admin</strong> for registration. OTP will be sent only when you submit.</p>
+                  <div class="space-y-2.5">
+                    <div>
+                      <label class="font-semibold block mb-1 text-[var(--text-main)]">Registered Email ID</label>
+                      <input id="otp-email" type="email" value="${escapeHtml(state.otpEmail)}" oninput="VC.setOtpEmailSilent(this.value)" placeholder="name@organization.org" class="ui-field w-full px-4 py-2.5 rounded-full border" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 p-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-ui)] text-xs font-semibold">
+                      <button type="button" onclick="VC.setUserAuthMethod('otp')" class="py-1.5 rounded-full transition ${state.userAuthMethod !== 'pin' ? 'grad-pill text-white shadow-sm' : 'text-[var(--text-muted)]'}">6-Digit OTP</button>
+                      <button type="button" onclick="VC.setUserAuthMethod('pin')" class="py-1.5 rounded-full transition ${state.userAuthMethod === 'pin' ? 'grad-pill text-white shadow-sm' : 'text-[var(--text-muted)]'}">4-Digit PIN</button>
+                    </div>
+                    <p class="text-xs text-[var(--text-muted)]">Not registered yet? Please contact <strong>VC Admin</strong> for registration.</p>
                   </div>
                 ` : `
                   <p class="text-xs text-[var(--text-muted)]">${state.loginRole === "VC Admin" ? "Click Continue to enter your VC Admin password." : "Click below to send a 6-digit OTP to the registered admin email."}</p>
                 `}
                 ${state.otpError ? `<div class="text-[#EF4444] text-xs font-medium">${escapeHtml(state.otpError)}</div>` : ""}
                 <button onclick="VC.sendOtp()" class="w-full grad-cta text-white py-2.5 rounded-full font-semibold">
-                  ${!isBookingMode && state.loginRole === "VC Admin" ? "Continue (Password)" : "Send 6-Digit OTP"}
+                  ${!isBookingMode && state.loginRole === "VC Admin" ? "Continue (Password)" : (showEmailInput && state.userAuthMethod === "pin" ? "Continue (4-Digit PIN)" : "Send 6-Digit OTP")}
                 </button>
+              ` : state.otpStep === "pin" ? `
+                <div class="p-3 rounded-xl bg-[#6366F1]/15 text-xs">Account: <strong>${escapeHtml(state.otpEmail)}</strong></div>
+                <input id="otp-pin" type="password" inputmode="numeric" maxlength="4" placeholder="Enter 4-digit PIN" class="ui-field w-full px-4 py-2.5 rounded-full font-mono tracking-[0.5em] text-center text-lg border" />
+                ${state.otpError ? `<div class="text-[#EF4444] text-xs font-medium">${escapeHtml(state.otpError)}</div>` : ""}
+                <div class="flex gap-2">
+                  <button onclick="VC.backToEmail()" class="px-4 py-2.5 rounded-full border border-[var(--border-input)]">Back</button>
+                  <button onclick="VC.verifyPin()" class="flex-1 grad-cta text-white py-2.5 rounded-full font-semibold">${state.submitAfterOtp ? "Verify PIN & Book VC" : "Verify & Sign In"}</button>
+                </div>
               ` : state.otpStep === "password" ? `
                 <div class="p-3 rounded-xl bg-[#6366F1]/15 text-xs">VC Admin account: <strong>${escapeHtml(state.otpEmail)}</strong></div>
                 <input id="otp-password" type="password" placeholder="Enter VC Admin Password" class="ui-field w-full px-4 py-2.5 rounded-full border" />
@@ -3498,7 +3716,17 @@
         <main class="flex-1 min-w-0 p-5 sm:p-8 max-w-6xl mx-auto w-full">${page}</main>
       </div>
       ${renderModals()}
-      ${state.loading ? `<div class="fixed top-4 right-4 z-50 px-4 py-2 rounded-full bg-[var(--bg-card)] border border-[var(--border-ui)] text-xs font-semibold shadow-md">Syncing...</div>` : ""}
+      ${state.loading ? `
+        <div class="fixed inset-0 z-[60] bg-black/35 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div class="px-6 py-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-ui)] shadow-2xl flex items-center gap-4 min-w-[240px]">
+            <div class="w-8 h-8 rounded-full border-4 border-[#009AA8]/25 border-t-[#009AA8] animate-spin shrink-0"></div>
+            <div>
+              <div class="text-sm font-bold text-[var(--text-main)]">${escapeHtml(state.loadingLabel || "Saving…")}</div>
+              <div class="text-xs text-[var(--text-muted)]">Please wait a moment…</div>
+            </div>
+          </div>
+        </div>
+      ` : ""}
       ${state.toast ? `
         <div class="fixed bottom-5 right-5 z-50 max-w-md px-5 py-3 rounded-xl border text-sm font-medium shadow-lg bg-[var(--bg-card)] ${state.toast.tone === 'error' ? 'border-[#EF4444] text-[#EF4444]' : 'border-[#19C39C] text-[#10B981]'}">
           ${escapeHtml(state.toast.msg)}
@@ -3556,6 +3784,10 @@
     setAvReadyField(k, v) { if (state.avReadyModal) state.avReadyModal[k] = v; },
     confirmAvReadyModal,
     onboardUser,
+    saveAdminPassword,
+    setUserAuthMethod(m) { state.userAuthMethod = m; state.otpError = ""; render(); },
+    verifyPin,
+    copyInviteModalText,
     setBulkUsersText(v) { state.bulkUsersText = v; },
     bulkOnboardUsers,
     openEditUserModal,
@@ -3622,6 +3854,7 @@
       state.bookingEmailModal = false;
       state.bookingEmailError = "";
       state.confirmBookingModal = null;
+      state.inviteModal = null;
       state.approveModal = null;
       state.rescheduleModal = null;
       state.rejectModal = null;
