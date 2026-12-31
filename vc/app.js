@@ -2828,7 +2828,6 @@
     const todayAll = source
       .filter(b => b.date === TODAY && (b.status === "Active" || b.status === "Pending" || b.status === "Completed"))
       .sort((a, b) => timeToMins(a.startTime) - timeToMins(b.startTime));
-    const todayPast = todayAll.filter(b => b.status === "Completed");
     const futureList = source
       .filter(b => b.date > TODAY && (b.status === "Active" || b.status === "Pending"))
       .sort((a, b) => a.date === b.date ? timeToMins(a.startTime) - timeToMins(b.startTime) : a.date.localeCompare(b.date));
@@ -2842,8 +2841,12 @@
       : nowObj.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
 
     const isOngoing = (b) => b.status === "Active" && timeToMins(b.startTime) <= nowMins && nowMins < timeToMins(b.endTime);
+    const isCompleted = (b) => b.status === "Completed" || (b.status === "Active" && timeToMins(b.endTime) <= nowMins);
 
-    function laneSpotlightCard(lane, accentHex, icon, subtitle) {
+    const todayActive = todayAll.filter(b => !isCompleted(b));
+    const todayDone = todayAll.filter(isCompleted);
+
+    function laneSpotlightCard(lane, accentHex, icon, ruleText) {
       const laneAll = todayAll.filter(b => getResourceBucket(b.vcOption, b.category) === lane && b.status === "Active");
       const liveItems = laneAll.filter(isOngoing);
       const nextItem = laneAll.find(b => timeToMins(b.startTime) > nowMins);
@@ -2851,53 +2854,65 @@
       const featured = liveItems[0] || nextItem || null;
 
       return `
-        <div class="relative overflow-hidden rounded-3xl border border-[var(--border-ui)] bg-[var(--bg-card)] shadow-sm p-5 flex flex-col justify-between gap-3">
-          <div class="absolute inset-x-0 top-0 h-1" style="background:${accentHex}"></div>
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-              <div class="w-9 h-9 rounded-xl flex items-center justify-center text-base" style="background:${accentHex}1F; color:${accentHex}">${icon}</div>
+        <div class="relative overflow-hidden rounded-3xl border border-[var(--border-ui)] bg-[var(--bg-card)] shadow-sm p-6 sm:p-7 flex flex-col justify-between gap-4 min-h-[175px]">
+          <div class="absolute inset-x-0 top-0 h-1.5" style="background:${accentHex}"></div>
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0" style="background:${accentHex}1F; color:${accentHex}">${icon}</div>
               <div>
-                <div class="text-sm font-bold text-[var(--text-main)] leading-tight">${lane}</div>
-                <div class="text-[11px] text-[var(--text-muted)]">${subtitle}</div>
+                <div class="text-xl sm:text-2xl font-extrabold text-[var(--text-main)] leading-tight">${lane}</div>
+                <div class="text-xs sm:text-sm text-[var(--text-muted)]">${ruleText}</div>
               </div>
             </div>
             ${isLive ? `
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wide bg-[#19C39C]/15 text-[#10B981]">
-                <span class="w-2 h-2 rounded-full bg-[#19C39C] animate-pulse"></span>${lane === "Link Only" && liveItems.length > 1 ? `${liveItems.length} Live` : "Live Now"}
+              <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold uppercase tracking-wide bg-[#19C39C] text-white shadow-sm shrink-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>${lane === "Link Only" && liveItems.length > 1 ? `${liveItems.length} Live` : "Live Now"}
               </span>
             ` : nextItem ? `
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#5B6DF6]/15 text-[#5B6DF6]">Next ${format12h(nextItem.startTime)}</span>
+              <span class="px-4 py-1.5 rounded-full text-sm font-bold bg-[#5B6DF6]/15 text-[#5B6DF6] shrink-0">Next ${format12h(nextItem.startTime)}</span>
             ` : `
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#10B981]/15 text-[#10B981]">Available</span>
+              <span class="px-4 py-1.5 rounded-full text-sm font-bold bg-[#10B981]/15 text-[#10B981] shrink-0">Available</span>
             `}
           </div>
+
           ${featured ? `
-            <div class="space-y-1">
-              <div class="text-lg font-bold text-[var(--text-main)] truncate">${escapeHtml(featured.title)}</div>
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-muted)]">
-                <span class="font-mono font-semibold" style="color: var(--text-id)">${format12h(featured.startTime)} – ${format12h(featured.endTime)}</span>
-                <span>Host: <strong class="text-[var(--text-main)]">${escapeHtml(featured.bookedBy)}</strong></span>
-                <span>${featured.participants} pax</span>
-              </div>
-              <div class="flex items-center justify-between pt-1 text-[11px]">
-                <span class="text-[var(--text-muted)]">${escapeHtml(featured.vcOption)}</span>
-                <span class="font-semibold ${featured.avReady ? 'text-[#10B981]' : 'text-[#F59E0B]'}">${featured.avReady ? "✓ AV Ready" : "AV Pending"}</span>
+            <div class="space-y-1.5">
+              <div class="text-xl sm:text-2xl font-bold text-[var(--text-main)] truncate">${escapeHtml(featured.title)}</div>
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm sm:text-base text-[var(--text-muted)]">
+                <span class="font-mono font-bold" style="color: var(--text-id)">${format12h(featured.startTime)} – ${format12h(featured.endTime)}</span>
+                <span>${escapeHtml(featured.bookedBy)}</span>
+                ${featured.participants > 0 ? `<span>${featured.participants} pax</span>` : ""}
               </div>
             </div>
           ` : `
-            <div class="py-2">
-              <div class="text-base font-semibold text-[#10B981]">No upcoming sessions</div>
-              <div class="text-xs text-[var(--text-muted)] mt-0.5">${lane === "Link Only" ? "Open for multiple concurrent bookings" : "Open for booking today"}</div>
+            <div class="pt-1">
+              <div class="text-lg sm:text-xl font-bold text-[#10B981]">Free for the rest of today</div>
             </div>
           `}
         </div>
       `;
     }
 
-    function displayStatusPill(b) {
-      if (isOngoing(b)) return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#19C39C] text-white">Live</span>`;
-      if (b.status === "Pending") return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#F59E0B]/20 text-[#D97706]">Pending</span>`;
-      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#EF4444]/15 text-[#EF4444]">Booked</span>`;
+    function displayBadge(b) {
+      if (isOngoing(b)) {
+        return `<span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wide bg-[#19C39C] text-white"><span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>Live</span>`;
+      }
+      if (b.status === "Pending") {
+        return `<span class="px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wide bg-[#F59E0B]/20 text-[#D97706]">Pending</span>`;
+      }
+      if (isCompleted(b)) {
+        return `<span class="px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wide bg-[#64748B]/15 text-[var(--text-muted)]">Completed</span>`;
+      }
+      return `<span class="px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wide bg-[#5B6DF6]/15 text-[#5B6DF6]">Upcoming</span>`;
+    }
+
+    function laneTag(lane) {
+      const cls = lane === "Studio"
+        ? "bg-[#7C5CFA]/15 text-[#7C5CFA]"
+        : lane === "Hall"
+        ? "bg-[#009AA8]/15 text-[#009AA8]"
+        : "bg-[#10B981]/15 text-[#10B981]";
+      return `<span class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold ${cls}">${lane}</span>`;
     }
 
     function formatDateBadge(iso) {
@@ -2907,164 +2922,138 @@
       return { day: String(d).padStart(2, "0"), mon: MONTH_NAMES[m - 1].slice(0, 3).toUpperCase() };
     }
 
+    function meetingRowCard(b) {
+      const lane = getResourceBucket(b.vcOption, b.category);
+      const ongoing = isOngoing(b);
+      const done = isCompleted(b);
+      const accent = ongoing ? "#19C39C" : (done ? "#94A3B8" : (lane === "Studio" ? "#7C5CFA" : lane === "Hall" ? "#009AA8" : "#10B981"));
+      return `
+        <div class="rounded-2xl border ${ongoing ? "border-[#19C39C] shadow-md" : "border-[var(--border-ui)]"} ${done ? "bg-[var(--bg-subtle)]/50 opacity-80" : "bg-[var(--bg-subtle)]/80"} px-5 py-4 sm:px-6 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4" style="border-left: 6px solid ${accent}">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 min-w-0 flex-1">
+            <div class="shrink-0 sm:min-w-[190px]">
+              <div class="font-mono text-lg sm:text-xl font-extrabold tabular-nums ${done ? "text-[var(--text-muted)]" : "text-[var(--text-main)]"}">${format12h(b.startTime)} – ${format12h(b.endTime)}</div>
+              <div class="mt-1.5 flex items-center gap-2">
+                ${laneTag(lane)}
+                <span class="text-xs sm:text-sm text-[var(--text-muted)]">${escapeHtml(b.category)}</span>
+              </div>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-lg sm:text-2xl font-bold text-[var(--text-main)] truncate">${escapeHtml(b.title)}</div>
+              <div class="text-sm sm:text-base text-[var(--text-muted)] mt-0.5 truncate">
+                ${escapeHtml(b.bookedBy)}${b.participants > 0 ? ` · ${b.participants} pax` : ""}${b.shiftedMins > 0 ? ` · <span class="text-[#F59E0B] font-semibold">+${b.shiftedMins}m shifted</span>` : ""}
+              </div>
+            </div>
+          </div>
+          <div class="shrink-0">${displayBadge(b)}</div>
+        </div>
+      `;
+    }
+
     return `
-      <div class="min-h-screen flex flex-col p-4 sm:p-7 gap-5" style="background: var(--bg-page); color: var(--text-main)">
-        <!-- Executive Header Bar -->
-        <div class="grad-banner rounded-3xl px-6 py-4 text-white flex flex-wrap items-center justify-between gap-4 shadow-lg">
+      <div class="min-h-screen flex flex-col p-5 sm:p-8 gap-6" style="background: var(--bg-page); color: var(--text-main)">
+        <!-- Large Clean Header Bar -->
+        <div class="grad-banner rounded-3xl px-6 sm:px-8 py-5 text-white flex flex-wrap items-center justify-between gap-4 shadow-lg">
           <div class="flex items-center gap-4 min-w-0">
-            <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center text-sm font-extrabold tracking-widest shadow-inner shrink-0">VCR</div>
+            <div class="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center text-base font-extrabold tracking-widest shadow-inner shrink-0">VCR</div>
             <div class="min-w-0">
-              <div class="flex items-center gap-2.5 flex-wrap">
-                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">VCR Portal</h1>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-semibold">
-                  <span class="w-2 h-2 rounded-full bg-[#6EE7B7] animate-pulse"></span> LIVE
+              <div class="flex items-center gap-3 flex-wrap">
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">VCR Portal</h1>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-bold tracking-wider">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#6EE7B7] animate-pulse"></span> LIVE
                 </span>
               </div>
-              <p class="text-xs sm:text-sm text-white/90 truncate">Video Conference Reservation Portal · ${escapeHtml(fullDateStr)}</p>
+              <p class="text-sm sm:text-base text-white/90 mt-0.5 truncate">${escapeHtml(fullDateStr)}</p>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-            <div class="text-right pr-2 border-r border-white/25 hidden sm:block">
-              <div id="display-live-clock" class="font-mono text-2xl font-bold leading-none tabular-nums tracking-tight">${nowStr}</div>
-              <div class="text-[10px] text-white/80 mt-1">Auto-refresh 1h · Synced ${syncedStr}</div>
+          <div class="flex flex-wrap items-center gap-3 shrink-0">
+            <div class="text-right pr-4 border-r border-white/25 hidden sm:block">
+              <div id="display-live-clock" class="font-mono text-3xl sm:text-4xl font-extrabold leading-none tabular-nums tracking-tight">${nowStr}</div>
+              <div class="text-xs text-white/80 mt-1">Auto-refresh 1h · Synced ${syncedStr}</div>
             </div>
-            <button onclick="VC.refreshDisplayNow()" title="Refresh Now" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold transition">↻ Refresh</button>
-            <button onclick="VC.toggleTheme()" title="Toggle Theme" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold transition">${state.theme === "dark" ? "☀ Light" : "🌙 Dark"}</button>
-            <button onclick="VC.toggleBrowserFullscreen()" title="Fullscreen" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold transition">⛶ Full</button>
-            <button onclick="VC.toggleDisplayMode(false)" class="px-4 py-2 rounded-xl bg-white text-[#2D2A55] text-xs font-bold hover:opacity-95 shadow-sm transition">Exit</button>
+            <button onclick="VC.refreshDisplayNow()" title="Refresh Now" class="px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs sm:text-sm font-semibold transition">↻ Refresh</button>
+            <button onclick="VC.toggleTheme()" title="Toggle Theme" class="px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs sm:text-sm font-semibold transition">${state.theme === "dark" ? "☀ Light" : "🌙 Dark"}</button>
+            <button onclick="VC.toggleBrowserFullscreen()" title="Fullscreen" class="px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs sm:text-sm font-semibold transition">⛶ Full</button>
+            <button onclick="VC.toggleDisplayMode(false)" class="px-4 py-2.5 rounded-xl bg-white text-[#2D2A55] text-xs sm:text-sm font-bold hover:opacity-95 shadow-sm transition">Exit</button>
           </div>
         </div>
 
-        <!-- 3-Column Live Spotlight Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- 3 Large Status Spotlight Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
           ${laneSpotlightCard("Studio", "#7C5CFA", "🎬", "1 booking per slot")}
           ${laneSpotlightCard("Hall", "#009AA8", "🏛", "1 booking per slot")}
           ${laneSpotlightCard("Link Only", "#10B981", "🔗", "Multiple bookings per slot")}
         </div>
 
-        <!-- Main Signage Grid -->
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 flex-1">
-          <!-- Today's Compact 2-Column Schedule Grid -->
-          <div class="xl:col-span-8 bg-[var(--bg-card)] border border-[var(--border-ui)] rounded-3xl p-5 shadow-sm space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-ui)]">
+        <!-- Spacious Primary Schedule + Upcoming Sidebar -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 flex-1">
+          <div class="xl:col-span-8 bg-[var(--bg-card)] border border-[var(--border-ui)] rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col gap-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border-ui)]">
               <div>
-                <h2 class="text-base sm:text-lg font-bold text-[var(--text-main)]">Today's Schedule</h2>
-                <p class="text-xs text-[var(--text-muted)]">${formatDateDMY(TODAY)} · ${todayAll.length} booking(s) · Private meeting links hidden</p>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-[var(--text-main)]">Today's Meetings</h2>
+                <p class="text-sm text-[var(--text-muted)] mt-0.5">${formatDateDMY(TODAY)} · ${todayAll.length} scheduled · Private links hidden</p>
               </div>
-              <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#10B981]/15 text-[#10B981]">Free / Open</span>
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F59E0B]/20 text-[#D97706]">Pending</span>
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EF4444]/15 text-[#EF4444]">Booked</span>
-              </div>
+              <span class="px-4 py-1.5 rounded-full text-sm font-bold bg-[#009AA8]/10 text-[var(--text-id)]">${todayActive.length} Active / Upcoming</span>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              ${BASE_SLOTS.map(slot => {
-                const end = addMins(slot, 60);
-                const studioB = getLaneBookings(TODAY, slot, end, "Studio", todayAll)[0];
-                const hallB = getLaneBookings(TODAY, slot, end, "Hall", todayAll)[0];
-                const linkBs = getLaneBookings(TODAY, slot, end, "Link Only", todayAll);
-                const allHere = [...(studioB ? [studioB] : []), ...(hallB ? [hallB] : []), ...linkBs];
-                const isSlotNow = timeToMins(slot) <= nowMins && nowMins < timeToMins(end);
-                const isPastSlot = timeToMins(end) <= nowMins;
-                const borderAccent = isSlotNow ? "#19C39C" : (allHere.length ? "#009AA8" : (isPastSlot ? "#94A3B8" : "#10B981"));
+            ${todayActive.length > 0 ? `
+              <div class="space-y-4">
+                ${todayActive.map(meetingRowCard).join("")}
+              </div>
+            ` : `
+              <div class="rounded-2xl border border-dashed border-[var(--border-ui)] bg-[var(--bg-subtle)]/50 px-6 py-12 text-center space-y-2">
+                <div class="text-2xl sm:text-3xl font-extrabold text-[#10B981]">All Rooms & Links Available</div>
+                <p class="text-base text-[var(--text-muted)]">No more meetings scheduled for today.</p>
+              </div>
+            `}
 
-                return `
-                  <div class="rounded-2xl border ${isSlotNow ? 'border-[#19C39C] shadow-sm' : 'border-[var(--border-ui)]'} bg-[var(--bg-subtle)]/70 p-3.5 flex flex-col gap-2.5" style="border-left: 4px solid ${borderAccent}">
-                    <div class="flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-2">
-                        <span class="font-mono text-xs sm:text-sm font-bold tabular-nums text-[var(--text-main)]">${format12h(slot)} – ${format12h(end)}</span>
-                        ${isSlotNow ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-[#19C39C]/20 text-[#10B981]">Now</span>` : ""}
-                      </div>
-                      <div class="flex flex-wrap gap-1 justify-end">
-                        ${laneChip("Studio", studioB)}
-                        ${laneChip("Hall", hallB)}
-                        ${laneChip("Link Only", linkBs)}
-                      </div>
-                    </div>
-
-                    ${allHere.length === 0 ? `
-                      <div class="text-xs text-[var(--text-muted)] italic pl-0.5">${isPastSlot ? "No bookings in this slot" : "All rooms & online links available"}</div>
-                    ` : `
-                      <div class="space-y-1.5">
-                        ${allHere.map(b => {
-                          const lane = getResourceBucket(b.vcOption, b.category);
-                          return `
-                            <div class="rounded-xl bg-[var(--bg-card)] border border-[var(--border-ui)] px-3 py-2 flex items-center justify-between gap-2">
-                              <div class="min-w-0">
-                                <div class="flex items-center gap-1.5 min-w-0">
-                                  <span class="px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0 ${lane === 'Studio' ? 'bg-[#7C5CFA]/15 text-[#7C5CFA]' : lane === 'Hall' ? 'bg-[#009AA8]/15 text-[#009AA8]' : 'bg-[#10B981]/15 text-[#10B981]'}">${lane === "Link Only" ? "Link" : lane}</span>
-                                  <span class="text-xs font-bold text-[var(--text-main)] truncate">${escapeHtml(b.title)}</span>
-                                </div>
-                                <div class="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
-                                  ${escapeHtml(b.bookedBy)} · ${b.participants} pax${b.shiftedMins > 0 ? ` · <span class="text-[#F59E0B] font-semibold">+${b.shiftedMins}m</span>` : ""}
-                                </div>
-                              </div>
-                              <div class="shrink-0">${displayStatusPill(b)}</div>
-                            </div>
-                          `;
-                        }).join("")}
-                      </div>
-                    `}
-                  </div>
-                `;
-              }).join("")}
-            </div>
+            ${todayDone.length > 0 ? `
+              <div class="space-y-3 pt-2">
+                <div class="flex items-center gap-2.5 text-sm font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  <span>Completed Earlier Today</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-[#64748B]/15 text-xs">${todayDone.length}</span>
+                </div>
+                <div class="space-y-3">
+                  ${todayDone.map(meetingRowCard).join("")}
+                </div>
+              </div>
+            ` : ""}
           </div>
 
-          <!-- Right Column: Upcoming & Earlier Today -->
-          <div class="xl:col-span-4 flex flex-col gap-5">
-            <div class="bg-[var(--bg-card)] border border-[var(--border-ui)] rounded-3xl p-5 shadow-sm space-y-3.5">
-              <div class="flex items-center justify-between pb-2.5 border-b border-[var(--border-ui)]">
-                <h2 class="text-base font-bold text-[var(--text-main)]">Upcoming Days</h2>
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#5B6DF6]/15 text-[#5B6DF6]">${futureList.length}</span>
+          <div class="xl:col-span-4 bg-[var(--bg-card)] border border-[var(--border-ui)] rounded-3xl p-6 sm:p-7 shadow-sm flex flex-col gap-5">
+            <div class="flex items-center justify-between pb-4 border-b border-[var(--border-ui)]">
+              <h2 class="text-xl sm:text-2xl font-extrabold text-[var(--text-main)]">Upcoming Days</h2>
+              <span class="px-3.5 py-1 rounded-full text-sm font-bold bg-[#5B6DF6]/15 text-[#5B6DF6]">${futureList.length}</span>
+            </div>
+
+            ${futureList.length === 0 ? `
+              <div class="flex-1 flex items-center justify-center py-12 text-center">
+                <div class="space-y-1.5">
+                  <div class="text-lg font-bold text-[var(--text-muted)]">No upcoming meetings</div>
+                  <p class="text-sm text-[var(--text-muted)]/80">Future bookings will appear here automatically.</p>
+                </div>
               </div>
-              <div class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
-                ${futureList.length === 0 ? `<p class="text-xs text-[var(--text-muted)] py-3 text-center">No upcoming meetings scheduled yet.</p>` : futureList.slice(0, 10).map(b => {
+            ` : `
+              <div class="space-y-4">
+                ${futureList.slice(0, 6).map(b => {
                   const db = formatDateBadge(b.date);
                   const lane = getResourceBucket(b.vcOption, b.category);
                   return `
-                    <div class="rounded-2xl border border-[var(--border-ui)] bg-[var(--bg-subtle)]/70 p-3 flex items-center gap-3">
-                      <div class="w-12 h-12 rounded-xl grad-pill text-white flex flex-col items-center justify-center shrink-0 shadow-sm">
-                        <span class="text-base font-extrabold leading-none tabular-nums">${db.day}</span>
-                        <span class="text-[9px] font-bold tracking-wider mt-0.5 opacity-95">${db.mon}</span>
+                    <div class="rounded-2xl border border-[var(--border-ui)] bg-[var(--bg-subtle)]/70 p-4 flex items-center gap-4">
+                      <div class="w-16 h-16 rounded-2xl grad-pill text-white flex flex-col items-center justify-center shrink-0 shadow-sm">
+                        <span class="text-2xl font-extrabold leading-none tabular-nums">${db.day}</span>
+                        <span class="text-[11px] font-bold tracking-wider mt-1 opacity-95">${db.mon}</span>
                       </div>
-                      <div class="min-w-0 flex-1">
-                        <div class="text-sm font-bold text-[var(--text-main)] truncate">${escapeHtml(b.title)}</div>
-                        <div class="text-[11px] font-mono font-medium mt-0.5" style="color: var(--text-id)">${format12h(b.startTime)} – ${format12h(b.endTime)}</div>
-                        <div class="text-[11px] text-[var(--text-muted)] truncate">${lane} · ${b.participants} pax · ${escapeHtml(b.bookedBy)}</div>
-                      </div>
-                      <div class="shrink-0">${displayStatusPill(b)}</div>
-                    </div>
-                  `;
-                }).join("")}
-              </div>
-            </div>
-
-            <div class="bg-[var(--bg-card)] border border-[var(--border-ui)] rounded-3xl p-5 shadow-sm space-y-3">
-              <div class="flex items-center justify-between pb-2.5 border-b border-[var(--border-ui)]">
-                <h2 class="text-base font-bold text-[var(--text-main)]">Earlier Today (Booked)</h2>
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#64748B]/15 text-[var(--text-muted)]">${todayPast.length}</span>
-              </div>
-              <div class="space-y-2 max-h-[220px] overflow-y-auto pr-1">
-                ${todayPast.length === 0 ? `<p class="text-xs text-[var(--text-muted)] py-3 text-center">No earlier sessions today.</p>` : todayPast.map(b => {
-                  const lane = getResourceBucket(b.vcOption, b.category);
-                  return `
-                    <div class="rounded-xl border border-[var(--border-ui)] bg-[var(--bg-subtle)]/50 px-3 py-2 flex items-center justify-between gap-2">
-                      <div class="min-w-0">
-                        <div class="text-xs font-semibold text-[var(--text-main)] truncate">${escapeHtml(b.title)}</div>
-                        <div class="text-[11px] text-[var(--text-muted)] truncate">${lane} · ${escapeHtml(b.bookedBy)} · ${b.participants} pax</div>
-                      </div>
-                      <div class="text-right shrink-0">
-                        <div class="font-mono text-[10px] text-[var(--text-muted)]">${format12h(b.startTime)}</div>
-                        <span class="px-2 py-0.5 rounded-full text-[9px] font-semibold bg-[#EF4444]/15 text-[#EF4444]">Booked</span>
+                      <div class="min-w-0 flex-1 space-y-1">
+                        <div class="text-lg font-bold text-[var(--text-main)] truncate">${escapeHtml(b.title)}</div>
+                        <div class="text-sm font-mono font-bold" style="color: var(--text-id)">${format12h(b.startTime)} – ${format12h(b.endTime)}</div>
+                        <div class="text-xs sm:text-sm text-[var(--text-muted)] truncate">${lane} · ${escapeHtml(b.bookedBy)}${b.participants > 0 ? ` · ${b.participants} pax` : ""}</div>
                       </div>
                     </div>
                   `;
                 }).join("")}
               </div>
-            </div>
+            `}
           </div>
         </div>
       </div>
