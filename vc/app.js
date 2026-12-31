@@ -233,6 +233,17 @@
 
   const [todayY, todayM] = TODAY.split("-").map(Number);
 
+  const PUBLIC_CACHE_KEY = "vcr_public_cache_v1";
+  const cachedPublic = (() => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(PUBLIC_CACHE_KEY) || "null");
+      if (parsed && parsed.serverDate === TODAY) return parsed;
+      return null;
+    } catch {
+      return null;
+    }
+  })();
+
   const state = {
     theme: localStorage.getItem("vc_theme") || CFG.DEFAULT_THEME || "light",
     displayMode: window.location.hash === "#display" || new URLSearchParams(window.location.search).get("display") === "1",
@@ -298,15 +309,16 @@
     historyTotalPages: 1,
     historyRows: [],
     historyLoading: false,
-    historyYears: [],
-    serverMetrics: null,
+    historyYears: (cachedPublic && Array.isArray(cachedPublic.metrics?.years)) ? cachedPublic.metrics.years : [],
+    serverMetrics: (cachedPublic && cachedPublic.metrics) ? cachedPublic.metrics : null,
+    metricsLoaded: Boolean(cachedPublic && cachedPublic.metrics),
     toast: null,
     users: IS_LIVE_API ? [] : [
       { id: "U-01", name: "Portal Admin", email: "admin@enterprise.org", dept: "IT / Admin", role: "SuperAdmin", status: "Active" },
       { id: "U-02", name: "Standard User", email: "user@enterprise.org", dept: "General", role: "User", status: "Active" }
     ],
-    bookings: [],
-    displayBookings: [],
+    bookings: (cachedPublic && Array.isArray(cachedPublic.bookings)) ? cachedPublic.bookings : [],
+    displayBookings: (cachedPublic && Array.isArray(cachedPublic.bookings)) ? cachedPublic.bookings : [],
     emails: [],
     auditLogs: [],
     otpLogs: [],
@@ -354,7 +366,13 @@
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({ action, token: state.token, ...payload })
       });
-      const data = await res.json();
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        throw new Error("Backend returned HTML instead of JSON. Check config.js /exec URL and ensure Apps Script Web App access is set to 'Anyone'.");
+      }
       if (!data.ok) {
         if (data.code === "UNAUTHORIZED") {
           signOut(false);
@@ -375,7 +393,13 @@
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ action, token: state.token, ...payload })
     });
-    const data = await res.json();
+    const text = await res.text();
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new Error("Backend returned HTML instead of JSON. Check config.js /exec URL and Apps Script 'Anyone' access.");
+    }
     if (!data.ok) {
       if (data.code === "UNAUTHORIZED") signOut(false);
       throw new Error(data.error || "Action failed");
@@ -452,6 +476,7 @@
         state.emails = data.emails || [];
         if (data.metrics) {
           state.serverMetrics = data.metrics;
+          state.metricsLoaded = true;
           if (Array.isArray(data.metrics.years)) state.historyYears = data.metrics.years;
         }
         if (data.user) {
@@ -467,7 +492,7 @@
     }
   }
 
-  async function loadPublicDisplay() {
+  async function loadPublicDisplay(silent = false) {
     if (!IS_LIVE_API) {
       autoCompleteLocalBookings();
       state.displayRefreshedAt = new Date().toISOString();
@@ -476,13 +501,23 @@
       return;
     }
     try {
-      const data = await apiCall("getPublicDisplayData");
+      const data = silent
+        ? await apiCallSilent("getPublicDisplayData")
+        : await apiCall("getPublicDisplayData");
       if (data && Array.isArray(data.bookings)) {
         state.displayBookings = data.bookings.map(normalizeBooking);
         if (data.metrics) {
           state.serverMetrics = data.metrics;
+          state.metricsLoaded = true;
           if (Array.isArray(data.metrics.years)) state.historyYears = data.metrics.years;
         }
+        try {
+          localStorage.setItem(PUBLIC_CACHE_KEY, JSON.stringify({
+            serverDate: TODAY,
+            bookings: state.displayBookings,
+            metrics: state.serverMetrics
+          }));
+        } catch {}
         state.displayRefreshedAt = data.refreshedAt || new Date().toISOString();
         state.displayLoaded = true;
         render();
@@ -1656,23 +1691,33 @@
     return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${styles[status] || 'bg-slate-500 text-white'}">${escapeHtml(status)}</span>`;
   }
 
-  function laneChip(lane, bookingsOrBooking) {
+  function laneChip(lane, bookingsOrBooking, isPastDate = false) {
     const list = Array.isArray(bookingsOrBooking)
       ? bookingsOrBooking
       : (bookingsOrBooking ? [bookingsOrBooking] : []);
     if (lane === "Link Only") {
       if (list.length === 0) {
+        if (isPastDate) {
+          return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#64748B]/15 text-[var(--text-muted)]">Link: Closed</span>`;
+        }
         return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#10B981]/15 text-[#10B981]">Link: Open</span>`;
+      }
+      if (isPastDate) {
+        return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#64748B]/15 text-[var(--text-muted)]">Link: ${list.length} Completed</span>`;
       }
       return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#009AA8]/15 text-[var(--text-id)]">Link: ${list.length} Booked · Open</span>`;
     }
     const booking = list[0];
     if (!booking) {
+      if (isPastDate) {
+        return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#64748B]/15 text-[var(--text-muted)]">${lane}: Closed</span>`;
+      }
       return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#10B981]/15 text-[#10B981]">${lane}: Free</span>`;
     }
     const isPending = booking.status === "Pending";
-    const cls = isPending ? "bg-[#F59E0B]/20 text-[#D97706]" : "bg-[#EF4444]/15 text-[#EF4444]";
-    const lbl = isPending ? "Pending" : "Booked";
+    const isDone = booking.status === "Completed" || isPastDate;
+    const cls = isDone ? "bg-[#64748B]/15 text-[var(--text-muted)]" : isPending ? "bg-[#F59E0B]/20 text-[#D97706]" : "bg-[#EF4444]/15 text-[#EF4444]";
+    const lbl = isDone ? "Booked" : isPending ? "Pending" : "Booked";
     return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${cls}">${lane}: ${lbl}</span>`;
   }
 
@@ -1919,27 +1964,27 @@
         <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
           <div class="bg-[var(--bg-card)] border border-[var(--border-ui)] rounded-2xl p-5">
             <div class="text-sm text-[var(--text-muted)]">Total Meetings (All)</div>
-            <div class="mt-1.5 text-3xl font-bold text-[var(--text-main)] tabular-nums">${m.totalAllCount}</div>
+            <div class="mt-1.5 text-3xl font-bold text-[var(--text-main)] tabular-nums">${IS_LIVE_API && !state.metricsLoaded ? "…" : m.totalAllCount}</div>
             <div class="mt-1 text-xs text-[var(--text-id)]">All-time sessions</div>
           </div>
           <div class="bg-[var(--bg-card)] border border-[var(--border-ui)] rounded-2xl p-5">
             <div class="text-sm text-[var(--text-muted)]">VC This Year</div>
-            <div class="mt-1.5 text-3xl font-bold text-[var(--text-main)] tabular-nums">${m.yearCount}</div>
+            <div class="mt-1.5 text-3xl font-bold text-[var(--text-main)] tabular-nums">${IS_LIVE_API && !state.metricsLoaded ? "…" : m.yearCount}</div>
             <div class="mt-1 text-xs text-[var(--text-muted)]">${TODAY.slice(0, 4)} sessions</div>
           </div>
           <div class="bg-[var(--bg-card)] border border-[var(--border-ui)] rounded-2xl p-5">
             <div class="text-sm text-[var(--text-muted)]">VC This Month</div>
-            <div class="mt-1.5 text-3xl font-bold text-[var(--text-main)] tabular-nums">${m.monthCount}</div>
-            <div class="mt-1 text-xs text-[var(--text-muted)]">${m.monthStudio} Studio · ${m.monthHall} Hall · ${m.monthLink} Link</div>
+            <div class="mt-1.5 text-3xl font-bold text-[var(--text-main)] tabular-nums">${IS_LIVE_API && !state.metricsLoaded ? "…" : m.monthCount}</div>
+            <div class="mt-1 text-xs text-[var(--text-muted)]">${IS_LIVE_API && !state.metricsLoaded ? "Loading…" : `${m.monthStudio} Studio · ${m.monthHall} Hall · ${m.monthLink} Link`}</div>
           </div>
           <div class="bg-[var(--bg-card)] border border-[var(--border-ui)] rounded-2xl p-5">
             <div class="text-sm text-[var(--text-muted)]">Today's VCs</div>
-            <div class="mt-1.5 text-3xl font-bold text-[var(--text-main)] tabular-nums">${m.todayCount}</div>
+            <div class="mt-1.5 text-3xl font-bold text-[var(--text-main)] tabular-nums">${IS_LIVE_API && !state.metricsLoaded ? "…" : m.todayCount}</div>
             <div class="mt-1 text-xs text-[var(--text-muted)]">${formatDateDMY(TODAY)}</div>
           </div>
           <div class="bg-[var(--bg-card)] border border-[#F59E0B]/40 rounded-2xl p-5">
             <div class="text-sm text-[var(--text-muted)]">Pending Bookings</div>
-            <div class="mt-1.5 text-3xl font-bold text-[#F59E0B] tabular-nums">${m.pendingCount}</div>
+            <div class="mt-1.5 text-3xl font-bold text-[#F59E0B] tabular-nums">${IS_LIVE_API && !state.metricsLoaded ? "…" : m.pendingCount}</div>
             <div class="mt-1 text-xs">${isAdminRole() ? `<button onclick="VC.setView('approvals')" class="text-[#5B6DF6] font-medium hover:underline">Review queue →</button>` : `<span class="text-[var(--text-muted)]">Listed below</span>`}</div>
           </div>
         </div>
@@ -1990,7 +2035,13 @@
               ${!isToday ? `<button onclick="VC.backToToday()" class="text-sm underline">Back to Today</button>` : `<span class="text-xs opacity-90">Studio · Hall · Link Only</span>`}
             </div>
             <div class="divide-y divide-[var(--border-ui)]">
-              ${BASE_SLOTS.map(slot => {
+              ${isPastDate && !state.isAuthenticated ? `
+                <div class="px-5 py-10 text-center space-y-3">
+                  <div class="text-sm font-semibold text-[var(--text-main)]">Past Date (${formatDateDMY(state.selectedDate)}) — Completed / Closed</div>
+                  <p class="text-xs text-[var(--text-muted)]">Historical meetings for previous dates are available after signing in.</p>
+                  <button onclick="VC.openOtpModal('login')" class="grad-cta text-white px-4 py-2 rounded-full text-xs font-semibold">Login to View History</button>
+                </div>
+              ` : BASE_SLOTS.map(slot => {
                 const end = addMins(slot, 60);
                 const laneMap = {};
                 RESOURCE_LANES.forEach(l => {
@@ -2003,7 +2054,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-2">
                       <div class="flex flex-wrap items-center gap-2">
                         <span class="text-sm font-mono tabular-nums font-semibold text-[var(--text-main)]">${format12h(slot)} – ${format12h(end)}</span>
-                        ${RESOURCE_LANES.map(l => laneChip(l, laneMap[l])).join("")}
+                        ${RESOURCE_LANES.map(l => laneChip(l, laneMap[l], isPastDate)).join("")}
                       </div>
                       ${isPastDate || openLanes.length === 0 ? "" : `
                         <div class="flex flex-wrap gap-1.5">
@@ -2302,6 +2353,7 @@
   }
 
   function renderHistory() {
+    const isGuest = !state.isAuthenticated;
     const isLiveAuthed = IS_LIVE_API && Boolean(state.token);
     const localYears = state.bookings.map(b => String(b.date || "").slice(0, 4)).filter(Boolean);
     const years = [...new Set([TODAY.slice(0, 4), ...(state.historyYears || []), ...localYears])].sort((a, b) => b.localeCompare(a));
@@ -2312,7 +2364,14 @@
     let curPage = Math.max(1, Number(state.historyPage) || 1);
     const pageSize = Math.max(10, Number(state.historyPageSize) || 100);
 
-    if (isLiveAuthed) {
+    if (isGuest) {
+      const todayRows = sortBookingsLatestFirst(state.displayBookings.length ? state.displayBookings : state.bookings)
+        .filter(b => b.date === TODAY && (b.status === "Active" || b.status === "Pending" || b.status === "Completed"));
+      pageRows = todayRows;
+      totalCount = todayRows.length;
+      totalPages = 1;
+      curPage = 1;
+    } else if (isLiveAuthed) {
       pageRows = state.historyRows || [];
       totalCount = Number(state.historyTotal) || 0;
       totalPages = Math.max(1, Number(state.historyTotalPages) || 1);
@@ -2333,11 +2392,18 @@
       <div class="bg-[var(--bg-card)] border border-[var(--border-ui)] rounded-2xl p-5 sm:p-6 space-y-5">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <h2 class="text-lg font-bold text-[var(--text-main)]">Meeting History & All Bookings</h2>
+            <h2 class="text-lg font-bold text-[var(--text-main)]">${isGuest ? `Today's Meetings (${formatDateDMY(TODAY)})` : "Meeting History & All Bookings"}</h2>
             <p class="text-sm text-[var(--text-muted)]">
-              ${state.historyLoading ? "Loading records..." : `${totalCount.toLocaleString()} records (showing ${fromNum}–${toNum})`} · Latest first · ${state.role === "User" ? "Links visible for your own bookings only" : "Full admin view"}
+              ${isGuest
+                ? `${totalCount} meeting(s) today · Sign in to view full history (2020–${TODAY.slice(0, 4)})`
+                : `${state.historyLoading ? "Loading records..." : `${totalCount.toLocaleString()} records (showing ${fromNum}–${toNum})`} · Latest first · ${state.role === "User" ? "Links visible for your own bookings only" : "Full admin view"}`}
             </p>
           </div>
+          ${isGuest ? `
+            <button onclick="VC.openOtpModal('login')" class="grad-cta text-white px-5 py-2 rounded-full text-sm font-semibold">
+              Login for Full History
+            </button>
+          ` : `
           <div class="flex flex-wrap items-center gap-2">
             <input id="history-search" type="text" value="${escapeHtml(state.historySearch)}" oninput="VC.setHistorySearch(this.value)" placeholder="Search ID, subject, host..."
               class="ui-field px-4 py-2 rounded-full text-sm border w-48" />
@@ -2359,6 +2425,7 @@
               ⬇ Export CSV
             </button>
           </div>
+          `}
         </div>
 
         <div class="overflow-x-auto rounded-xl border border-[var(--border-ui)]">
@@ -3589,7 +3656,7 @@
     loadPublicDisplay();
   } else if (IS_LIVE_API) {
     if (!state.token) {
-      loadPublicDisplay().then(() => {
+      loadPublicDisplay(true).then(() => {
         if (!state.token) {
           state.bookings = sortBookingsLatestFirst(state.displayBookings);
           render();
