@@ -479,6 +479,10 @@
       const data = await apiCall("getPublicDisplayData");
       if (data && Array.isArray(data.bookings)) {
         state.displayBookings = data.bookings.map(normalizeBooking);
+        if (data.metrics) {
+          state.serverMetrics = data.metrics;
+          if (Array.isArray(data.metrics.years)) state.historyYears = data.metrics.years;
+        }
         state.displayRefreshedAt = data.refreshedAt || new Date().toISOString();
         state.displayLoaded = true;
         render();
