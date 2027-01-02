@@ -30,8 +30,8 @@
 
       <form id="loginForm" autocomplete="off">
         <div class="field">
-          <label for="loginUser">User ID</label>
-          <input type="text" id="loginUser" class="input" placeholder="Enter Admin User ID" autocomplete="username" required />
+          <label for="loginUser" id="loginUserLabel">User ID / Email</label>
+          <input type="text" id="loginUser" class="input" placeholder="Enter Admin Email or User ID" autocomplete="username" required />
         </div>
         <div class="field" style="margin-top:0.75rem;">
           <label for="loginPass">Password</label>
@@ -45,7 +45,7 @@
       </form>
 
       <div class="login-foot">
-        <span>Protected by salted SHA-256 hash in <code>auth-config.js</code>. On public GitHub Pages, client-side login deters casual access only — connect server-side SSO/backend auth for sensitive data.</span>
+        <span id="loginModeHint">Configure <code>supabase-config.js</code> for live Supabase Auth &amp; instant database updates.</span>
         <a href="index.html" class="login-back">← Back to Main Portal</a>
       </div>
     </div>
@@ -138,17 +138,17 @@
           </div>
 
           <div class="adm-card">
-            <h3>Admin Password &amp; GitHub Pages Publishing</h3>
-            <div class="auth-warn-box">
-              <strong>GitHub Pages workflow:</strong> After clicking <em>Save All Changes</em>, download <code>portal-content.json</code> above and upload/replace it in the root of <code>itappdoa/agri-portal</code> so every visitor sees your updates. Existing subdirectories (<code>aimstracker</code>, <code>cug</code>, <code>exam</code>, <code>infra</code>, <code>itmap</code>, <code>pmp</code>, <code>responses</code>, <code>travelsplit</code>, <code>vc</code>, and <code>CNAME</code>) are untouched.
+            <h3>Admin Password &amp; Live Publishing</h3>
+            <div class="auth-warn-box" id="authPublishHint">
+              <strong>Supabase setup:</strong> Fill in your Project URL &amp; Publishable Key inside <code>supabase-config.js</code> to switch on instant database updates and real Supabase Auth.
             </div>
             <div class="form-grid-2">
-              <div class="field"><label>New Admin User ID</label><input type="text" id="newAuthUser" class="input" placeholder="e.g., doaadmin" /></div>
+              <div class="field"><label>New Admin User ID (local mode only)</label><input type="text" id="newAuthUser" class="input" placeholder="e.g., doaadmin" /></div>
               <div class="field"><label>New Password (min 8 chars)</label><input type="password" id="newAuthPass" class="input" placeholder="Enter new strong password" /></div>
             </div>
             <div style="margin-top:0.8rem;display:flex;gap:0.55rem;flex-wrap:wrap;align-items:center;">
-              <button type="button" id="genAuthConfigBtn" class="btn btn-outline btn-sm">Download Updated auth-config.js</button>
-              <span class="muted" style="margin:0;">Upload the downloaded <code>auth-config.js</code> to GitHub root to activate the new password.</span>
+              <button type="button" id="genAuthConfigBtn" class="btn btn-outline btn-sm">Update Password</button>
+              <span class="muted" id="authUpdateNote" style="margin:0;">Changes your password immediately in Supabase mode, or downloads <code>auth-config.js</code> in local mode.</span>
             </div>
           </div>
         </section>
@@ -411,9 +411,11 @@
 
   <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
-  <script src="auth-config.js?v=8"></script>
-  <script src="data.js?v=8"></script>
-  <script src="store.js?v=8"></script>
-  <script src="admin.js?v=8"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js?v=9"></script>
+  <script src="auth-config.js?v=9"></script>
+  <script src="data.js?v=9"></script>
+  <script src="store.js?v=9"></script>
+  <script src="admin.js?v=9"></script>
 </body>
 </html>

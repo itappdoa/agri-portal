@@ -1,15 +1,44 @@
 // Shared persistence layer for Portal (index.html) and Admin Console (admin.html)
 // Priority:
-//   1. Local Node API (/api/content) when running server.js
-//   2. Browser localStorage preview edits (when saved in Admin Console)
-//   3. Static ./portal-content.json (used automatically on GitHub Pages)
+//   1. Supabase Postgres (when supabase-config.js url + publishableKey are set)
+//   2. Local Node API (/api/content) when running server.js
+//   3. Static ./portal-content.json (GitHub Pages fallback) + localStorage drafts
 //   4. Canonical window.DEFAULT_PORTAL_DATA
 (function () {
   "use strict";
 
   const CONTENT_KEY = "keralaAgriPortalContent_v4";
+  let sbClient = null;
 
   function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+  function getSupabaseConfig() {
+    const cfg = window.SUPABASE_CONFIG || {};
+    const url = String(cfg.url || "").trim().replace(/\/+$/, "");
+    const key = String(cfg.publishableKey || cfg.anonKey || "").trim();
+    return {
+      url,
+      key,
+      table: cfg.table || "portal_content",
+      adminsTable: cfg.adminsTable || "portal_admins",
+      rowId: cfg.rowId || "main",
+      enabled: Boolean(url && key && /^https:\/\//i.test(url))
+    };
+  }
+
+  function isSupabaseConfigured() {
+    return getSupabaseConfig().enabled;
+  }
+
+  function getSupabaseClient() {
+    const cfg = getSupabaseConfig();
+    if (!cfg.enabled) return null;
+    if (!window.supabase || typeof window.supabase.createClient !== "function") return null;
+    if (!sbClient) {
+      sbClient = window.supabase.createClient(cfg.url, cfg.key);
+    }
+    return sbClient;
+  }
 
   function mergeWithDefaults(partial) {
     const def = deepClone(window.DEFAULT_PORTAL_DATA);
@@ -42,7 +71,31 @@
   function canUseHttp() { return location.protocol === "http:" || location.protocol === "https:"; }
 
   async function loadContent() {
-    // 1. Try local Node API first (only when running server.js)
+    // 1. Supabase Postgres (instant live global source of truth)
+    const sb = getSupabaseClient();
+    const cfg = getSupabaseConfig();
+    if (sb) {
+      try {
+        const { data, error } = await sb
+          .from(cfg.table)
+          .select("content, updated_at")
+          .eq("id", cfg.rowId)
+          .maybeSingle();
+
+        if (!error && data && data.content && Object.keys(data.content).length > 0) {
+          try { localStorage.setItem(CONTENT_KEY, JSON.stringify({ ...data.content, _updatedAt: data.updated_at })); } catch {}
+          return { data: mergeWithDefaults(data.content), source: "supabase", updatedAt: data.updated_at || data.content._updatedAt || null };
+        }
+        if (!error && !data) {
+          // Connected cleanly to Supabase, table exists, row not yet saved
+          return { data: deepClone(window.DEFAULT_PORTAL_DATA), source: "supabase-empty", updatedAt: null };
+        }
+      } catch (err) {
+        console.warn("Supabase load fallback:", err);
+      }
+    }
+
+    // 2. Local Node server API (only when running server.js)
     if (canUseHttp()) {
       try {
         const res = await fetch("/api/content", { cache: "no-store" });
@@ -60,15 +113,13 @@
       } catch {}
     }
 
-    // 2. Check static ./portal-content.json (GitHub Pages) + compare with localStorage preview
+    // 3. Static ./portal-content.json (GitHub Pages fallback) + localStorage preview
     let staticData = null;
     if (canUseHttp()) {
       try {
         const res = await fetch("./portal-content.json?ts=" + Date.now(), { cache: "no-store" });
         const ct = res.headers.get("content-type") || "";
-        if (res.ok && ct.includes("json")) {
-          staticData = await res.json();
-        }
+        if (res.ok && ct.includes("json")) staticData = await res.json();
       } catch {}
     }
 
@@ -81,9 +132,7 @@
     if (localData && staticData) {
       const lt = Date.parse(localData._updatedAt || "") || 0;
       const st = Date.parse(staticData._updatedAt || "") || 0;
-      if (st >= lt) {
-        return { data: mergeWithDefaults(staticData), source: "static-json", updatedAt: staticData._updatedAt || null };
-      }
+      if (st >= lt) return { data: mergeWithDefaults(staticData), source: "static-json", updatedAt: staticData._updatedAt || null };
       return { data: mergeWithDefaults(localData), source: "local", updatedAt: localData._updatedAt || null };
     }
     if (staticData) return { data: mergeWithDefaults(staticData), source: "static-json", updatedAt: staticData._updatedAt || null };
@@ -94,6 +143,37 @@
   async function saveContent(data) {
     const payload = deepClone(data);
     payload._updatedAt = new Date().toISOString();
+
+    // 1. Save directly to Supabase when configured
+    const sb = getSupabaseClient();
+    const cfg = getSupabaseConfig();
+    if (sb) {
+      const { data: userRes, error: userErr } = await sb.auth.getUser();
+      if (userErr || !userRes?.user) {
+        return { ok: false, mode: "supabase", error: "Your Supabase session expired. Please sign in again." };
+      }
+      const { data: savedRow, error } = await sb
+        .from(cfg.table)
+        .upsert(
+          {
+            id: cfg.rowId,
+            content: payload,
+            updated_at: payload._updatedAt,
+            updated_by: userRes.user.id
+          },
+          { onConflict: "id" }
+        )
+        .select("updated_at")
+        .single();
+
+      if (error) {
+        return { ok: false, mode: "supabase", error: error.message || "Supabase rejected the save (check portal_admins RLS)." };
+      }
+      try { localStorage.setItem(CONTENT_KEY, JSON.stringify(payload)); } catch {}
+      return { ok: true, mode: "supabase", updatedAt: savedRow?.updated_at || payload._updatedAt };
+    }
+
+    // 2. Otherwise local cache + optional local Node server
     try { localStorage.setItem(CONTENT_KEY, JSON.stringify(payload)); } catch {}
     if (canUseHttp()) {
       try {
@@ -109,10 +189,27 @@
   }
 
   async function resetContent() {
+    const def = deepClone(window.DEFAULT_PORTAL_DATA);
+    const sb = getSupabaseClient();
+    if (sb) {
+      const res = await saveContent(def);
+      if (!res.ok) throw new Error(res.error || "Failed to reset Supabase content.");
+      return def;
+    }
     try { localStorage.removeItem(CONTENT_KEY); } catch {}
     if (canUseHttp()) { try { await fetch("/api/reset", { method: "POST" }); } catch {} }
-    return deepClone(window.DEFAULT_PORTAL_DATA);
+    return def;
   }
 
-  window.PORTAL_STORE = { CONTENT_KEY, deepClone, mergeWithDefaults, loadContent, saveContent, resetContent };
+  window.PORTAL_STORE = {
+    CONTENT_KEY,
+    deepClone,
+    mergeWithDefaults,
+    getSupabaseConfig,
+    isSupabaseConfigured,
+    getSupabaseClient,
+    loadContent,
+    saveContent,
+    resetContent
+  };
 })();

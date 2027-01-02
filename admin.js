@@ -20,6 +20,17 @@
     return window.ADMIN_AUTH_CONFIG || { userId: "doaadmin", salt: "keralam-doa-v1", passwordHash: "" };
   }
 
+  async function verifySupabaseAdmin(sb, userId) {
+    const cfg = STORE.getSupabaseConfig();
+    const { data, error } = await sb
+      .from(cfg.adminsTable)
+      .select("user_id")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error) return { ok: false, reason: error.message };
+    return { ok: Boolean(data), reason: data ? "" : "This account is not listed in public.portal_admins." };
+  }
+
   function unlockAdmin(userId) {
     document.body.classList.remove("locked");
     $("#loginGate").classList.add("hidden");
@@ -30,7 +41,9 @@
     }
   }
 
-  function lockAdmin() {
+  async function lockAdmin() {
+    const sb = STORE.getSupabaseClient();
+    if (sb) { try { await sb.auth.signOut(); } catch {} }
     try { sessionStorage.removeItem(AUTH_SESSION_KEY); } catch {}
     document.body.classList.add("locked");
     $("#loginGate").classList.remove("hidden");
@@ -41,6 +54,24 @@
   function bindLoginGate() {
     const savedTheme = localStorage.getItem("adminTheme");
     if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+
+    const sbMode = STORE.isSupabaseConfigured();
+    if (sbMode) {
+      $("#loginUserLabel").textContent = "Admin Email (Supabase Auth)";
+      $("#loginUser").type = "email";
+      $("#loginUser").placeholder = "admin@example.com";
+      $("#loginModeHint").innerHTML = "Secured by <strong>Supabase Auth</strong> &amp; Postgres Row-Level Security (RLS).";
+      $("#authPublishHint").innerHTML = "<strong>Live Supabase Mode Active:</strong> Every click on <em>Save All Changes</em> updates the live portal instantly for all visitors worldwide — no GitHub re-upload needed.";
+      $("#genAuthConfigBtn").textContent = "Update My Supabase Password";
+      $("#newAuthUser").disabled = true;
+      $("#newAuthUser").placeholder = "Managed in Supabase Auth";
+      $("#authUpdateNote").textContent = "Updates the password for your currently signed-in Supabase admin account.";
+    } else {
+      $("#loginUserLabel").textContent = "User ID";
+      $("#loginUser").type = "text";
+      $("#loginUser").placeholder = "Enter Admin User ID";
+      $("#loginModeHint").innerHTML = "Local preview mode (<code>auth-config.js</code>). Paste your keys into <code>supabase-config.js</code> to activate real Supabase Auth &amp; instant live updates.";
+    }
 
     $("#togglePwBtn").addEventListener("click", () => {
       const inp = $("#loginPass");
@@ -56,12 +87,34 @@
       const btn = $("#loginSubmitBtn");
       const uid = ($("#loginUser").value || "").trim();
       const pw = $("#loginPass").value || "";
-      const cfg = getAuthCfg();
 
       btn.disabled = true;
       btn.textContent = "Verifying…";
 
       try {
+        // Real Supabase Auth path
+        const sb = STORE.getSupabaseClient();
+        if (sb) {
+          const { data, error } = await sb.auth.signInWithPassword({ email: uid, password: pw });
+          if (error || !data?.user) {
+            errBox.textContent = error?.message || "Invalid email or password.";
+            errBox.classList.remove("hidden");
+            return;
+          }
+          const check = await verifySupabaseAdmin(sb, data.user.id);
+          if (!check.ok) {
+            await sb.auth.signOut();
+            errBox.textContent = check.reason || "Access denied: not an authorized admin.";
+            errBox.classList.remove("hidden");
+            return;
+          }
+          unlockAdmin(data.user.email || uid);
+          showToast(`Signed in via Supabase as ${data.user.email || uid}`);
+          return;
+        }
+
+        // Local preview fallback (SHA-256 hash in auth-config.js)
+        const cfg = getAuthCfg();
         if (!window.crypto || !crypto.subtle) {
           throw new Error("Secure browser context (HTTPS or localhost) is required for sign-in.");
         }
@@ -130,14 +183,16 @@
   function updateStorageBadge(source, updatedAt) {
     storageSource = source;
     const labels = {
+      supabase: "Live · Supabase Postgres",
+      "supabase-empty": "Supabase Connected (Save to Seed)",
       server: "Synced via Server JSON API",
       "server-ready": "Synced via Server JSON API",
-      "static-json": "GitHub Pages · portal-content.json",
-      local: "Browser Local Draft (Download JSON to Publish)",
+      "static-json": "Static portal-content.json",
+      local: "Browser Local Draft",
       default: "Default Content"
     };
     $("#storageBadge").textContent = labels[source] || "Ready";
-    $("#lastSavedMeta").textContent = updatedAt ? `Last saved: ${new Date(updatedAt).toLocaleString()}` : "Showing canonical defaults. Download portal-content.json to publish on GitHub Pages.";
+    $("#lastSavedMeta").textContent = updatedAt ? `Last saved: ${new Date(updatedAt).toLocaleString()}` : "Showing canonical defaults. Click Save All Changes to publish.";
   }
 
   function switchPanel(id) {
@@ -538,9 +593,27 @@
     $$("[data-jump]").forEach(b => b.addEventListener("click", () => switchPanel(b.dataset.jump)));
 
     $("#saveAllBtn").addEventListener("click", async () => {
-      const res = await STORE.saveContent(DATA);
-      markDirty(false); updateStorageBadge(res.mode === "server" ? "server" : "local", res.updatedAt);
-      showToast(res.mode === "server" ? "Saved to portal-content.json & live portal!" : "Saved locally in browser.");
+      const btn = $("#saveAllBtn");
+      btn.disabled = true;
+      btn.textContent = "Saving…";
+      try {
+        const res = await STORE.saveContent(DATA);
+        if (!res.ok) {
+          showToast(`Save failed: ${res.error || "Unknown error"}`);
+          return;
+        }
+        markDirty(false);
+        updateStorageBadge(res.mode, res.updatedAt);
+        const msgs = {
+          supabase: "Saved LIVE to Supabase — all visitors see this instantly!",
+          server: "Saved to portal-content.json & live portal!",
+          local: "Saved locally in browser. Connect Supabase or download JSON to publish."
+        };
+        showToast(msgs[res.mode] || "Saved.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Save All Changes";
+      }
     });
 
     $("#exportJsonBtn").addEventListener("click", () => {
@@ -558,17 +631,25 @@
     });
 
     $("#genAuthConfigBtn").addEventListener("click", async () => {
-      const newUid = ($("#newAuthUser").value || "").trim() || getAuthCfg().userId;
       const newPw = $("#newAuthPass").value || "";
       if (newPw.length < 8) { showToast("Please enter a password with at least 8 characters."); return; }
+
+      const sb = STORE.getSupabaseClient();
+      if (sb) {
+        const { error } = await sb.auth.updateUser({ password: newPw });
+        if (error) { showToast(`Password update failed: ${error.message}`); return; }
+        $("#newAuthPass").value = "";
+        showToast("Supabase admin password updated!");
+        return;
+      }
+
+      const newUid = ($("#newAuthUser").value || "").trim() || getAuthCfg().userId;
       const saltBytes = new Uint8Array(12);
       crypto.getRandomValues(saltBytes);
       const salt = [...saltBytes].map(b => b.toString(16).padStart(2, "0")).join("");
       const hash = await sha256Hex(`${salt}:${newPw}`);
       const fileContent =
 `// Admin Console access configuration (salted SHA-256 hash — no plain-text password)
-// NOTE: On static hosting (like public GitHub Pages), browser-side login deters casual
-// visitors only. For true server-side protection, use SSO, Cloudflare Access, or a backend API.
 window.ADMIN_AUTH_CONFIG = {
   userId: ${JSON.stringify(newUid)},
   salt: ${JSON.stringify(salt)},
@@ -656,8 +737,24 @@ window.ADMIN_AUTH_CONFIG = {
     switchPanel((location.hash || "#overview").replace("#", ""));
   }
 
-  function init() {
+  async function init() {
     bindLoginGate();
+    const sb = STORE.getSupabaseClient();
+    if (sb) {
+      const { data } = await sb.auth.getSession();
+      const user = data?.session?.user;
+      if (user) {
+        const check = await verifySupabaseAdmin(sb, user.id);
+        if (check.ok) {
+          unlockAdmin(user.email || "admin");
+          return;
+        }
+        await sb.auth.signOut();
+      }
+      lockAdmin();
+      return;
+    }
+
     try {
       const raw = sessionStorage.getItem(AUTH_SESSION_KEY);
       if (raw) {
