@@ -171,7 +171,6 @@
     $("#intHubTitle").textContent = t(c.internalHubTitleEn, c.internalHubTitleMl);
     $("#intHubSubtitle").textContent = t(c.internalHubSubtitleEn, c.internalHubSubtitleMl);
     $("#internalSearch").placeholder = isMl ? "ആന്തരിക ആപ്പുകൾ തിരയുക..." : "Search internal apps...";
-    $("#editInternalHubBtn").textContent = isMl ? "ആപ്പുകൾ എഡിറ്റ് ചെയ്യുക" : "Manage Internal Apps";
 
     $("#schemesEyebrow").textContent = t(c.schemesEyebrowEn, c.schemesEyebrowMl);
     $("#schemesTitle").textContent = t(c.schemesTitleEn, c.schemesTitleMl);
@@ -384,7 +383,6 @@
       </div>
       <div class="modal-actions-row">
         <button type="button" class="btn btn-outline btn-sm" id="modalIntPinBtn">${state.pinned.has(app.id) ? (isMl ? "★ പിൻ നീക്കുക" : "★ Unpin") : (isMl ? "☆ ക്വിക്ക് ലോഞ്ചിൽ പിൻ ചെയ്യുക" : "☆ Pin to Quick Launch")}</button>
-        <a href="admin.html#internal" class="btn btn-outline btn-sm admin-only-ui">${isMl ? "അഡ്മിനിൽ എഡിറ്റ്" : "Edit in Admin"}</a>
         ${isExt ? `<a href="${safeUrl(app.url)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">${isMl ? "തുറക്കുക" : "Launch Internal App"} ↗</a>` : `<button type="button" class="btn btn-primary btn-sm" id="modalIntPending">${isMl ? "SSO വഴി തുറക്കുക" : "Connect via SSO"}</button>`}
       </div>`;
     openModal("appModal");
