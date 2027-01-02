@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DOA Keralam</title>
+  <title>Modern Digital Cockpit for Officials and Farmers — Directorate of Agriculture, Kerala</title>
   <meta name="description" content="Modern Digital Cockpit for Officials and Farmers — Directorate of Agriculture Development and Farmers' Welfare, Government of Keralam." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Malayalam:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body class="is-loading">
   <!-- Paddy Plant Grain-Loading Preloader -->
@@ -57,10 +57,6 @@
         <a href="tel:18004251661" id="topTollFreeLink" class="utility-link tollfree-pill" title="Toll-Free Helpline">
           <svg viewBox="0 0 24 24" class="icon-xs" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
           <span>Toll-Free: <strong id="topTollFreeText">1800-425-1661</strong></span>
-        </a>
-        <a href="admin.html" class="util-btn admin-util-link" title="Open Admin Console">
-          <svg viewBox="0 0 24 24" class="icon-xs" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>Admin</span>
         </a>
         <div class="font-controls" role="group" aria-label="Text size">
           <button type="button" class="util-btn" data-font="sm" title="Smaller text">A-</button>
@@ -153,7 +149,6 @@
         </div>
         <div class="mega-col mega-col-accent">
           <h4>Quick Actions</h4>
-          <a href="admin.html" class="mega-action-btn">⚙ Open Admin Console</a>
           <button type="button" id="megaSsoBtn" class="mega-action-btn outline">🔐 SSO Login (Coming Soon)</button>
           <div class="mega-helpline">
             <small>Toll-Free Helpline</small>
@@ -215,7 +210,7 @@
             <h2 id="gwTitle">Agri Gateway — Citizen &amp; Farmer Services</h2>
             <p id="gwSubtitle">Curated digital portals giving farmers and stakeholders direct access to registration, advisories, market intelligence, and income support.</p>
           </div>
-          <a href="admin.html#gateway" class="btn btn-outline btn-sm admin-edit-pill">Edit in Admin Console</a>
+          <a href="admin.html#gateway" class="btn btn-outline btn-sm admin-edit-pill admin-only-ui">Edit in Admin Console</a>
         </div>
         <div class="gateway-grid" id="gatewayGrid"></div>
       </div>
@@ -300,7 +295,7 @@
             <h2 id="intHubTitle">Internal App Hub</h2>
             <p id="intHubSubtitle">Internal office utilities and SSO-protected tools for Directorate officials — fully managed from the Admin Console.</p>
           </div>
-          <a href="admin.html#internal" class="btn btn-outline btn-sm admin-edit-pill" id="editInternalHubBtn">Manage Internal Apps</a>
+          <a href="admin.html#internal" class="btn btn-outline btn-sm admin-edit-pill admin-only-ui" id="editInternalHubBtn">Manage Internal Apps</a>
         </div>
 
         <div class="internal-controls">
@@ -324,7 +319,7 @@
             <h2 id="schemesTitle">Flagship Schemes &amp; Missions</h2>
             <p id="schemesSubtitle">Core state and central agricultural programs — fully managed and updated from the Admin Console.</p>
           </div>
-          <a href="admin.html#schemes" class="btn btn-outline btn-sm admin-edit-pill">Manage Schemes in Admin</a>
+          <a href="admin.html#schemes" class="btn btn-outline btn-sm admin-edit-pill admin-only-ui">Manage Schemes in Admin</a>
         </div>
         <div class="schemes-grid" id="schemesGrid"></div>
       </div>
@@ -339,7 +334,7 @@
             <h2 id="dirTitle">Directorate Sections</h2>
             <p id="dirSubtitle">Organized directory of Directorate sections, official email IDs, contact numbers, and portfolios handled.</p>
           </div>
-          <a href="admin.html#directorate" class="btn btn-outline btn-sm admin-edit-pill">Edit Sections &amp; Mail IDs</a>
+          <a href="admin.html#directorate" class="btn btn-outline btn-sm admin-edit-pill admin-only-ui">Edit Sections &amp; Mail IDs</a>
         </div>
 
         <div class="dir-controls">
@@ -411,8 +406,7 @@
         <span><strong>Status:</strong> Scheduled for integration — no credentials required in this preview.</span>
       </div>
       <div class="modal-actions-row">
-        <button type="button" class="btn btn-outline btn-sm" data-close-modal="ssoModal">Close</button>
-        <a href="admin.html" class="btn btn-primary btn-sm">Open Admin Console (Preview)</a>
+        <button type="button" class="btn btn-primary btn-sm" data-close-modal="ssoModal">Close</button>
       </div>
     </div>
   </div>
@@ -433,9 +427,9 @@
   <div id="toastStack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js?v=9"></script>
-  <script src="data.js?v=9"></script>
-  <script src="store.js?v=9"></script>
-  <script src="app.js?v=9"></script>
+  <script src="supabase-config.js?v=10"></script>
+  <script src="data.js?v=10"></script>
+  <script src="store.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

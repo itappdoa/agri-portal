@@ -1724,3 +1724,8 @@ html[data-theme="dark"] .int-launch-lbl { color: #c9bdff; }
   border-style: dashed;
   border-color: color-mix(in srgb, #6d28d9 40%, var(--border));
 }
+
+/* Hide inline Admin edit controls from public visitors; shown only when signed in as verified Admin */
+body:not(.is-admin) .admin-only-ui {
+  display: none !important;
+}

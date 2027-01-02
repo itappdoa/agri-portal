@@ -384,7 +384,7 @@
       </div>
       <div class="modal-actions-row">
         <button type="button" class="btn btn-outline btn-sm" id="modalIntPinBtn">${state.pinned.has(app.id) ? (isMl ? "★ പിൻ നീക്കുക" : "★ Unpin") : (isMl ? "☆ ക്വിക്ക് ലോഞ്ചിൽ പിൻ ചെയ്യുക" : "☆ Pin to Quick Launch")}</button>
-        <a href="admin.html#internal" class="btn btn-outline btn-sm">${isMl ? "അഡ്മിനിൽ എഡിറ്റ്" : "Edit in Admin"}</a>
+        <a href="admin.html#internal" class="btn btn-outline btn-sm admin-only-ui">${isMl ? "അഡ്മിനിൽ എഡിറ്റ്" : "Edit in Admin"}</a>
         ${isExt ? `<a href="${safeUrl(app.url)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">${isMl ? "തുറക്കുക" : "Launch Internal App"} ↗</a>` : `<button type="button" class="btn btn-primary btn-sm" id="modalIntPending">${isMl ? "SSO വഴി തുറക്കുക" : "Connect via SSO"}</button>`}
       </div>`;
     openModal("appModal");
@@ -608,7 +608,7 @@
       ...(DATA.directorateSections || []).map(sec => ({ kind: "Section", title: `${sec.code} — ${tObj(sec, "name")}`, sub: `${sec.email} · ${tArr(sec, "portfolios").join(", ")}`, action: () => { state.wing = "All"; state.sectionQuery = sec.code; $("#sectionSearch").value = sec.code; renderWingFilters(); renderDirectorateSections(); $("#divisions").scrollIntoView({ behavior: "smooth" }); } })),
       ...(DATA.schemes || []).map(s => ({ kind: "Scheme", title: tObj(s, "title"), sub: tObj(s, "summary"), action: () => (location.hash = "#schemes") })),
       ...(DATA.gateway?.portalCards || []).map(g => ({ kind: "Gateway", title: tObj(g, "title"), sub: tObj(g, "desc"), action: () => window.open(safeUrl(g.url), "_blank", "noopener") })),
-      { kind: "Admin", title: "Admin Console", sub: "Edit all EN/ML content, apps, schemes & sections", action: () => (location.href = "admin.html") }
+      ...(document.body.classList.contains("is-admin") ? [{ kind: "Admin", title: "Admin Console", sub: "Edit all EN/ML content, apps, schemes & sections", action: () => (location.href = "admin.html") }] : [])
     ];
     const matches = entries.filter(e => !q || `${e.title} ${e.sub} ${e.kind}`.toLowerCase().includes(q)).slice(0, 12);
     const box = $("#cmdResults");
@@ -733,6 +733,19 @@
     ids.forEach(id => { const el = document.getElementById(id); if (el) obs.observe(el); });
   }
 
+  async function checkAdminSessionBadge() {
+    try {
+      const sb = STORE.getSupabaseClient && STORE.getSupabaseClient();
+      if (!sb) return;
+      const { data } = await sb.auth.getSession();
+      const userId = data?.session?.user?.id;
+      if (!userId) return;
+      const cfg = STORE.getSupabaseConfig();
+      const { data: row } = await sb.from(cfg.adminsTable).select("user_id").eq("user_id", userId).maybeSingle();
+      if (row) document.body.classList.add("is-admin");
+    } catch {}
+  }
+
   async function init() {
     runPaddyLoader();
     const loaded = await STORE.loadContent();
@@ -740,6 +753,7 @@
     if (!Array.isArray(savedUI.pinned)) state.pinned = new Set([...DATA.applications.filter(a => a.defaultPinned).map(a => a.id), ...(DATA.internalApps || []).filter(a => a.defaultPinned).map(a => a.id)]);
     renderAll();
     bindEvents();
+    checkAdminSessionBadge();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
